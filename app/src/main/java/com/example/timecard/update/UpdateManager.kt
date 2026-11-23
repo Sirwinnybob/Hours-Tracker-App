@@ -292,11 +292,34 @@ class UpdateManager(private val activity: Activity) {
         }
     }
 
-    private fun requestStoragePermission() {
-        AlertDialog.Builder(activity)
+    private var storageDialog: AlertDialog? = null
+
+    /**
+     * All-files access can't be requested with a runtime dialog; the only route is the per-app
+     * Settings page. Call from onResume: if access is missing (never granted, or revoked), show
+     * a prompt that opens that page. Returns after the user comes back, since onResume re-checks.
+     */
+    fun promptForStorageAccessIfMissing() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        if (Environment.isExternalStorageManager()) {
+            storageDialog?.dismiss()
+            storageDialog = null
+            return
+        }
+        if (storageDialog?.isShowing == true || activity.isFinishing || activity.isDestroyed) return
+        storageDialog = requestStoragePermission(
+            "Hours Tracker needs \"All files access\" to read and save your timecards. " +
+                "Tap Open Settings, then turn on \"Allow access to manage all files\"."
+        )
+    }
+
+    private fun requestStoragePermission(
+        message: String = "To check for updates, this app needs access to manage all files. Please grant this permission in the next screen."
+    ): AlertDialog {
+        return AlertDialog.Builder(activity)
             .setTitle("Permission Required")
-            .setMessage("To check for updates, this app needs access to manage all files. Please grant this permission in the next screen.")
-            .setPositiveButton("OK") { _, _ ->
+            .setMessage(message)
+            .setPositiveButton("Open Settings") { _, _ ->
                 try {
                     val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
                         addCategory("android.intent.category.DEFAULT")

@@ -308,7 +308,7 @@ class DirectFileRepository(private val baseDir: File) : FileRepository {
         val lockFile = File(empDir, "$sDate.json.lock")
 
         if (lockFile.exists()) {
-            val content = readFileContent(lockFile) ?: ""
+            val content = readLockContent(lockFile) ?: ""
             val parts = content.split(",")
             if (parts.size == 2) {
                 val timestamp = parts[0].toLongOrNull() ?: 0L
@@ -340,9 +340,22 @@ class DirectFileRepository(private val baseDir: File) : FileRepository {
     private fun verifyLockOwnership(empDir: File, sDate: String, deviceId: String): Boolean {
         val lockFile = File(empDir, "$sDate.json.lock")
         if (!lockFile.exists()) return false
-        val content = readFileContent(lockFile) ?: return false
+        val content = readLockContent(lockFile) ?: return false
         val parts = content.split(",")
         return parts.size == 2 && parts[1] == deviceId
+    }
+
+    /**
+     * Lock files live on shared storage and can be unreadable (EACCES when all-files access is
+     * missing/revoked, or a file owned by another uid). Lock handling is best-effort and runs on
+     * the profile-load path, so an unreadable lock must never throw: callers treat null as
+     * "contents unknown".
+     */
+    private fun readLockContent(lockFile: File): String? = try {
+        readFileContent(lockFile)
+    } catch (e: Exception) {
+        Log.e("DirectFileRepo", "Cannot read lock file ${lockFile.name}", e)
+        null
     }
 
     override fun renewLock(name: String, date: String, deviceId: String) {
@@ -371,7 +384,7 @@ class DirectFileRepository(private val baseDir: File) : FileRepository {
         val sDate = PathSanitizer.sanitize(date)
         val lockFile = File(File(baseDir, sName), "$sDate.json.lock")
         if (lockFile.exists()) {
-            val content = readFileContent(lockFile) ?: ""
+            val content = readLockContent(lockFile) ?: return
             val parts = content.split(",")
             if (parts.size == 2 && parts[1] == deviceId) {
                 lockFile.delete()

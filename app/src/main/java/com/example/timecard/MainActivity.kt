@@ -162,5 +162,6 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         FileCache.clear()
+        updateManager.promptForStorageAccessIfMissing()
     }
 }
