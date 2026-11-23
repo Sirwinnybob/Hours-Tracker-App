@@ -1,13 +1,17 @@
 package com.example.timecard.ui.profile
 
 import android.app.Application
+import com.example.timecard.data.repository.FileRepository
+import java.lang.reflect.Proxy
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -60,5 +64,45 @@ class ProfileViewModelTest {
 
         assertEquals("First Name", viewModel.employeeDisplayName)
         assertEquals("389", viewModel.employeeName)
+    }
+
+    /** Records releaseLock calls; every other FileRepository call returns a benign default. */
+    private fun recordingRepo(releases: MutableList<List<Any?>>): FileRepository =
+        Proxy.newProxyInstance(
+            FileRepository::class.java.classLoader,
+            arrayOf(FileRepository::class.java)
+        ) { _, method, args ->
+            if (method.name == "releaseLock") releases.add(args.toList())
+            when (method.returnType) {
+                java.lang.Boolean.TYPE -> true
+                Void.TYPE -> null
+                else -> null
+            }
+        } as FileRepository
+
+    @Test
+    fun `closing while logged in releases the profile lock`() {
+        val releases = mutableListOf<List<Any?>>()
+        val viewModel = ProfileViewModel(Application())
+        viewModel.initialize(id = "389", displayName = "Name", repo = recordingRepo(releases))
+        releases.clear() // initialize() releases/acquires its own lock while loading
+
+        runBlocking { viewModel.releaseLockOnExit()?.join() }
+
+        assertEquals(1, releases.size)
+        assertEquals("389", releases[0][0])
+        assertEquals("profile", releases[0][1])
+    }
+
+    @Test
+    fun `closing after logout does not release a lock again`() {
+        val releases = mutableListOf<List<Any?>>()
+        val viewModel = ProfileViewModel(Application())
+        viewModel.initialize(id = "389", displayName = "Name", repo = recordingRepo(releases))
+        viewModel.logout()
+        releases.clear()
+
+        assertNull(viewModel.releaseLockOnExit())
+        assertEquals(0, releases.size)
     }
 }

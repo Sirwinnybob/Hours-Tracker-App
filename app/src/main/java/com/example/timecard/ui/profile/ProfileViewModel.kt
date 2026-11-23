@@ -94,6 +94,33 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
 
     private var lockRenewJob: kotlinx.coroutines.Job? = null
 
+    /** Outlives the ViewModel: the profile lock release on close must still run after viewModelScope is cancelled. */
+    private val exitScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * Releases the profile lock when Hours Tracker closes without a logout (back to KKCSheetTracker
+     * via the navbar, "← KKC", or system back). Without this the lock lingers until its 5-minute TTL.
+     * logout() clears [employeeName], so a logged-out ViewModel has nothing to release here.
+     */
+    internal fun releaseLockOnExit(): kotlinx.coroutines.Job? {
+        lockRenewJob?.cancel()
+        val repo = repository ?: return null
+        val name = employeeName
+        if (name.isEmpty()) return null
+        return exitScope.launch {
+            try {
+                repo.releaseLock(name, "profile", deviceId)
+            } catch (e: Exception) {
+                Log.w("ProfileVM", "Profile lock release on exit failed", e)
+            }
+        }
+    }
+
+    override fun onCleared() {
+        releaseLockOnExit()
+        super.onCleared()
+    }
+
     /** PIN — the stable identity key used for every per-employee file path. */
     var employeeName = ""
         private set
