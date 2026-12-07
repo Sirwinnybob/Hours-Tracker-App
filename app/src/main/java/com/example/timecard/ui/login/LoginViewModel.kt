@@ -97,20 +97,7 @@ class LoginViewModel : ViewModel() {
         loadEmployees(context)
     }
 
-    fun attemptLogin(): Employee? {
-        val val_ = loginInput.trim()
-        if (val_.isEmpty()) return null
-
-        // Try match by ID first
-        var employee = employees.find { it.id == val_ }
-
-        // If no ID match, try name (case-insensitive)
-        if (employee == null) {
-            employee = employees.find { it.name.equals(val_, ignoreCase = true) }
-        }
-
-        return employee
-    }
+    internal fun attemptLogin(): EmployeeLoginMatch = resolveEmployeeLogin(loginInput, employees)
 
     fun checkAutoLogin(): Employee? {
         val val_ = loginInput.trim()

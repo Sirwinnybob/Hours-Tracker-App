@@ -47,6 +47,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -103,6 +106,22 @@ fun NameCard(
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
+    var loginMessage by remember(viewModel.loginInput, isExpanded) { mutableStateOf<String?>(null) }
+
+    fun submitLogin() {
+        when (val match = viewModel.attemptLogin()) {
+            is EmployeeLoginMatch.Matched -> {
+                viewModel.loginInput = match.employee.name
+                onLoginSuccess(match.employee)
+            }
+            EmployeeLoginMatch.Ambiguous -> {
+                loginMessage = "More than one employee matches. Enter your full name or PIN."
+            }
+            EmployeeLoginMatch.NoMatch -> {
+                loginMessage = "Enter a valid first name, full name, or PIN."
+            }
+        }
+    }
 
     // Animation progress: 1 = expanded, 0 = collapsed
     val progress = remember { Animatable(1f) }
@@ -397,10 +416,8 @@ fun NameCard(
                                 onValueChange = { viewModel.loginInput = it },
                                 suggestions = viewModel.filteredEmployees,
                                 onSuggestionSelected = { name -> viewModel.loginInput = name },
-                                onSubmit = {
-                                    val employee = viewModel.attemptLogin()
-                                    if (employee != null) onLoginSuccess(employee)
-                                },
+                                onSubmit = ::submitLogin,
+                                placeholder = "Name or PIN",
                                 focusRequester = focusRequester,
                                 enabled = true,
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = (16f * p).dp, vertical = 8.dp),
@@ -467,6 +484,18 @@ fun NameCard(
 
                     // Spacer + Button collapse to 0 height when progress → 0
                     if (p > 0.01f) {
+                        loginMessage?.let { message ->
+                            Text(
+                                text = message,
+                                color = colors.textPrimary,
+                                fontSize = 14.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 8.dp)
+                                    .semantics { liveRegion = LiveRegionMode.Polite }
+                            )
+                        }
                         Spacer(modifier = Modifier.height(spacerHeight.dp))
 
                         Box(
@@ -476,10 +505,7 @@ fun NameCard(
                                 .graphicsLayer { alpha = buttonAlpha }
                         ) {
                             Button(
-                                onClick = {
-                                    val employee = viewModel.attemptLogin()
-                                    if (employee != null) onLoginSuccess(employee)
-                                },
+                                onClick = ::submitLogin,
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = when {
                                         colors.isRetro -> RetroAccent
