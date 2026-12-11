@@ -200,3 +200,68 @@ internal class SnowField(val count: Int, seed: Int = 25) {
         }
     }
 }
+
+// ── Extras: countdown tag, sleigh, snow burst, shake ────────────────────────────────────────────
+
+/** The small tag in the header: "12 sleeps till Christmas" ("12 sleeps" on a narrow phone), then "Merry Christmas!" on the day. */
+internal fun sleepsTag(skin: ChristmasSkin, days: Int, compact: Boolean = false): String {
+    val text = when {
+        days == 0 -> "Merry Christmas!"
+        compact -> if (days == 1) "1 sleep" else "$days sleeps"
+        days == 1 -> "1 sleep till Christmas"
+        else -> "$days sleeps till Christmas"
+    }
+    return if (skin == ChristmasSkin.Sweater) text.uppercase() else text
+}
+
+/** Santa's sleigh crosses the header once every [SLEIGH_PERIOD_S] seconds of snow time. */
+internal const val SLEIGH_PERIOD_S = 40f
+internal const val SLEIGH_FLIGHT_S = 7f
+private const val SLEIGH_FIRST_S = 6f
+
+/**
+ * How far across the header the sleigh is (0 at the right edge, 1 off the left), or null when it isn't
+ * flying. Driven by the Christmas clock, so it only flies while the snow is awake.
+ */
+internal fun sleighProgress(seconds: Float): Float? {
+    if (seconds < SLEIGH_FIRST_S) return null
+    val phase = (seconds - SLEIGH_FIRST_S) % SLEIGH_PERIOD_S
+    return if (phase < SLEIGH_FLIGHT_S) phase / SLEIGH_FLIGHT_S else null
+}
+
+/**
+ * True when a day that wasn't met before is met now (its hours reached the target), which sets off the
+ * snow burst. [before] is null on the first look at a week, so opening the app never bursts.
+ */
+internal fun dayJustMet(before: List<Boolean>?, after: List<Boolean>): Boolean =
+    before != null && before.size == after.size && after.indices.any { after[it] && !before[it] }
+
+/**
+ * Spots a shake from accelerometer readings: two hard jolts (over [SHAKE_G] g) within [SHAKE_WINDOW_MS],
+ * then a rest of [SHAKE_COOLDOWN_MS] so one shake makes one flurry.
+ */
+internal class ShakeDetector {
+    private var firstJoltMs = -1L
+    private var lastShakeMs = -SHAKE_COOLDOWN_MS
+
+    /** Feed one reading in m/s². Returns true when it completes a shake. */
+    fun onReading(x: Float, y: Float, z: Float, nowMs: Long): Boolean {
+        val g = kotlin.math.sqrt(x * x + y * y + z * z) / 9.81f
+        if (g < SHAKE_G || nowMs - lastShakeMs < SHAKE_COOLDOWN_MS) return false
+        if (firstJoltMs < 0 || nowMs - firstJoltMs > SHAKE_WINDOW_MS) {
+            firstJoltMs = nowMs
+            return false
+        }
+        if (nowMs - firstJoltMs < SHAKE_MIN_GAP_MS) return false
+        firstJoltMs = -1L
+        lastShakeMs = nowMs
+        return true
+    }
+
+    companion object {
+        const val SHAKE_G = 2.2f
+        const val SHAKE_WINDOW_MS = 700L
+        const val SHAKE_MIN_GAP_MS = 80L
+        const val SHAKE_COOLDOWN_MS = 2_500L
+    }
+}

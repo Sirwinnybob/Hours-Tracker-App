@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -80,6 +81,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.coroutines.launch
 
 // Drawing for the two Christmas themes on the standard layout (look and logic: ChristmasLook.kt).
 //
@@ -335,6 +337,8 @@ private fun villagePaths(density: Density, size: Size): Triple<Path, Path, Path>
  */
 @Composable
 internal fun ChristmasHeaderTrim(look: StandardLook, skin: ChristmasSkin, clock: State<Float>) {
+    // On a narrow phone the title shrinks a little to leave room for the countdown tag.
+    val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 480
     when (skin) {
         ChristmasSkin.SilentNight -> Box(
             Modifier
@@ -343,25 +347,31 @@ internal fun ChristmasHeaderTrim(look: StandardLook, skin: ChristmasSkin, clock:
                 .background(look.header)
         ) {
             Row(
-                modifier = Modifier.padding(start = 18.dp, top = 2.dp),
+                modifier = Modifier.fillMaxWidth().padding(start = 18.dp, end = 14.dp, top = 2.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    "Silent Night",
-                    color = SilentNightGold,
-                    fontFamily = GreatVibesFontFamily,
-                    fontSize = 38.sp,
-                    maxLines = 1
-                )
-                Canvas(Modifier.size(30.dp).graphicsLayer {}) {
-                    val glow = 0.75f + 0.25f * sin(clock.value * 1.3f)
-                    drawCircle(Brush.radialGradient(listOf(Color(0x66FFE7A0), Color.Transparent), center, size.minDimension * 0.5f * glow))
-                    drawPath(starPath(center, size.minDimension * 0.46f, size.minDimension * 0.08f, 4), Color(0xFFFFF4D2))
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Silent Night",
+                        color = SilentNightGold,
+                        fontFamily = GreatVibesFontFamily,
+                        fontSize = if (narrow) 33.sp else 38.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Canvas(Modifier.size(30.dp).graphicsLayer {}) {
+                        val glow = 0.75f + 0.25f * sin(clock.value * 1.3f)
+                        drawCircle(Brush.radialGradient(listOf(Color(0x66FFE7A0), Color.Transparent), center, size.minDimension * 0.5f * glow))
+                        drawPath(starPath(center, size.minDimension * 0.46f, size.minDimension * 0.08f, 4), Color(0xFFFFF4D2))
+                    }
                 }
+                ChristmasCountdownTag(skin, Modifier.padding(start = 8.dp))
             }
             Canvas(Modifier.fillMaxWidth().height(16.dp).align(Alignment.BottomCenter)) {
                 drawIcicles(this)
             }
+            SleighFlyover(skin, clock, Modifier.matchParentSize())
         }
         ChristmasSkin.Sweater -> Column(Modifier.fillMaxWidth()) {
             Box(
@@ -369,18 +379,25 @@ internal fun ChristmasHeaderTrim(look: StandardLook, skin: ChristmasSkin, clock:
                     .fillMaxWidth()
                     .height(44.dp)
                     .background(look.header)
-                    .padding(start = 18.dp),
-                contentAlignment = Alignment.CenterStart
             ) {
-                Text(
-                    "MERRY CHRISTMAS",
-                    color = SweaterRed,
-                    fontFamily = SilkscreenFontFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
-                    letterSpacing = 1.sp,
-                    maxLines = 1
-                )
+                Row(
+                    Modifier.fillMaxSize().padding(start = 18.dp, end = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "MERRY CHRISTMAS",
+                        color = SweaterRed,
+                        fontFamily = SilkscreenFontFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = if (narrow) 19.sp else 24.sp,
+                        letterSpacing = 1.sp,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ChristmasCountdownTag(skin, Modifier.padding(start = 8.dp))
+                }
+                SleighFlyover(skin, clock, Modifier.matchParentSize())
             }
             FairIsleBand(clock, 40.dp)
         }
@@ -563,36 +580,82 @@ internal fun ChristmasCountdownCard(
 @Composable
 private fun CountdownArt(skin: ChristmasSkin, modifier: Modifier) {
     val shape = if (skin == ChristmasSkin.SilentNight) RoundedCornerShape(12.dp) else RoundedCornerShape(4.dp)
+    // Tap the tree: it jingles and its lights twinkle (about a second, capped at 60 fps).
+    val fx = LocalChristmasEffects.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val twinkle = remember { mutableFloatStateOf(1f) }
     Canvas(
         modifier
             .clip(shape)
             .background(if (skin == ChristmasSkin.SilentNight) Color(0xFF0B1433) else Color(0xFF14306B))
             .border(if (skin == ChristmasSkin.SilentNight) 1.dp else 3.dp, if (skin == ChristmasSkin.SilentNight) Color(0x59BFE3FF) else SweaterGreenDark, shape)
+            .clickable(
+                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                indication = null,
+                onClickLabel = "Ring the Christmas bells"
+            ) {
+                if (twinkle.floatValue < 1f) return@clickable
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                playChristmasJingle(context)
+                fx?.motion?.touch()
+                if (fx == null || fx.allowed) scope.launch { playCapped(twinkle, 1_200L) }
+            }
     ) {
         val w = size.width
         val h = size.height
+        val tw = twinkle.floatValue
+        val ringing = tw < 1f
+        // 0..1 flicker while ringing
+        val flick = if (ringing) 0.5f + 0.5f * sin(tw * 40f) else 0f
         when (skin) {
             ChristmasSkin.SilentNight -> {
                 // star and its beam
-                val star = Offset(w * 0.5f, h * 0.2f)
+                val star = Offset(w * 0.44f, h * 0.2f)
                 drawPath(
-                    Path().apply { moveTo(star.x, star.y); lineTo(w * 0.3f, h * 0.78f); lineTo(w * 0.7f, h * 0.78f); close() },
+                    Path().apply { moveTo(star.x, star.y); lineTo(w * 0.24f, h * 0.78f); lineTo(w * 0.64f, h * 0.78f); close() },
                     Brush.verticalGradient(listOf(Color(0x55FFE7A0), Color.Transparent), star.y, h * 0.8f)
                 )
-                drawPath(starPath(star, w * 0.12f, w * 0.025f, 4), Color(0xFFFFF4D2))
+                if (ringing) {
+                    val flare = w * (0.18f + 0.12f * (1f - tw))
+                    drawCircle(Brush.radialGradient(listOf(Color(0x99FFE7A0), Color.Transparent), star, flare), flare, star)
+                }
+                drawPath(starPath(star, w * (0.12f + if (ringing) 0.04f * flick else 0f), w * 0.025f, 4), Color(0xFFFFF4D2))
                 // snowy ground
                 drawRect(Color(0xFFE6F0FF), Offset(0f, h * 0.8f), Size(w, h * 0.2f))
+                // a little lit pine beside the stable
+                val tx = w * 0.88f
+                drawPath(
+                    Path().apply { moveTo(tx, h * 0.5f); lineTo(tx + w * 0.1f, h * 0.81f); lineTo(tx - w * 0.1f, h * 0.81f); close() },
+                    Color(0xFF1F4A3A)
+                )
+                val lights = listOf(0.6f to -0.02f, 0.67f to 0.04f, 0.73f to -0.05f, 0.77f to 0.06f)
+                lights.forEachIndexed { i, (fy, fx2) ->
+                    val on = !ringing || ((tw * 12f).toInt() + i) % 2 == 0
+                    val col = if (i % 2 == 0) Color(0xFFFFD77A) else Color(0xFFBFE3FF)
+                    drawCircle(col.copy(alpha = if (on) 1f else 0.3f), w * (if (ringing && on) 0.028f else 0.02f), Offset(tx + w * fx2, h * fy))
+                }
                 // stable: roof and walls with a warm door
                 val roof = Path().apply {
-                    moveTo(w * 0.18f, h * 0.58f); lineTo(w * 0.5f, h * 0.4f); lineTo(w * 0.82f, h * 0.58f); close()
+                    moveTo(w * 0.12f, h * 0.58f); lineTo(w * 0.44f, h * 0.4f); lineTo(w * 0.76f, h * 0.58f); close()
                 }
-                drawRect(Color(0xFF2A1E14), Offset(w * 0.24f, h * 0.56f), Size(w * 0.52f, h * 0.25f))
+                drawRect(Color(0xFF2A1E14), Offset(w * 0.18f, h * 0.56f), Size(w * 0.52f, h * 0.25f))
                 drawPath(roof, Color(0xFF3B2A1C))
                 drawPath(
-                    Path().apply { moveTo(w * 0.18f, h * 0.58f); lineTo(w * 0.5f, h * 0.4f); lineTo(w * 0.82f, h * 0.58f); lineTo(w * 0.5f, h * 0.45f); close() },
+                    Path().apply { moveTo(w * 0.12f, h * 0.58f); lineTo(w * 0.44f, h * 0.4f); lineTo(w * 0.76f, h * 0.58f); lineTo(w * 0.44f, h * 0.45f); close() },
                     Color(0xFFF2F7FF)
                 )
-                drawRect(Color(0xFFFFC35A), Offset(w * 0.43f, h * 0.64f), Size(w * 0.14f, h * 0.17f))
+                drawRect(Color(0xFFFFC35A), Offset(w * 0.37f, h * 0.64f), Size(w * 0.14f, h * 0.17f))
+                // sparkles falling from the star while it rings
+                if (ringing) {
+                    for (k in 0 until 8) {
+                        val a = k * 0.785f
+                        val d = w * 0.1f + w * 0.3f * (1f - tw) * (0.6f + 0.4f * ((k * 37) % 10) / 10f)
+                        val pos = Offset(star.x + cos(a) * d, star.y + sin(a) * d * 0.8f + h * 0.15f * (1f - tw))
+                        drawPath(starPath(pos, w * 0.035f, w * 0.008f, 4), Color(0xFFFFF4D2).copy(alpha = tw.coerceIn(0f, 1f)))
+                    }
+                }
             }
             ChristmasSkin.Sweater -> {
                 val u = w / 13f
@@ -601,9 +664,23 @@ private fun CountdownArt(skin: ChristmasSkin, modifier: Modifier) {
                 val rows = listOf(2 to 1, 3 to 2, 4 to 2, 5 to 3, 6 to 4, 7 to 3, 8 to 4, 9 to 5, 10 to 5)
                 rows.forEach { (y, half) -> for (x in 6 - half..6 + half) px(x, y, SweaterGreen) }
                 px(6, 11, Color(0xFF7A5A3A)); px(6, 12, Color(0xFF7A5A3A))
-                px(6, 1, SweaterGold); px(5, 1, SweaterGold); px(7, 1, SweaterGold); px(6, 0, SweaterGold)
+                val starColor = if (ringing && flick > 0.5f) SweaterCream else SweaterGold
+                px(6, 1, starColor); px(5, 1, starColor); px(7, 1, starColor); px(6, 0, starColor)
+                val step = (tw * 10f).toInt()
                 listOf(5 to 4, 7 to 6, 4 to 8, 8 to 8, 6 to 9, 3 to 10).forEachIndexed { i, (x, y) ->
-                    px(x, y, if (i % 2 == 0) SweaterRed else SweaterGold)
+                    val c = when {
+                        !ringing -> if (i % 2 == 0) SweaterRed else SweaterGold
+                        (i + step) % 3 == 0 -> SweaterCream
+                        (i + step) % 3 == 1 -> SweaterRed
+                        else -> SweaterGold
+                    }
+                    px(x, y, c)
+                }
+                // pixel sparkles around the tree while it rings
+                if (ringing) {
+                    listOf(1 to 2, 11 to 3, 2 to 6, 10 to 7, 1 to 9, 11 to 10).forEachIndexed { i, (x, y) ->
+                        if ((i + step) % 2 == 0) px(x, y, SweaterCream)
+                    }
                 }
                 drawRect(SweaterCream, Offset(0f, h - u * 1.2f), Size(w, u * 1.2f))
             }

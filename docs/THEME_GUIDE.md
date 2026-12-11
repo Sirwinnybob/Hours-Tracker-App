@@ -85,10 +85,17 @@ star, village, falling snow) and `sweater` (knit red and green, Fair Isle band, 
   the older Stats, Leaderboard, Challenges, Past Alerts and profile sheets through
   `christmasSheet`. Alert popups keep their alert colors on purpose. The navbar keeps KKC's
   layout and icons and takes the theme's colors.
+- **Extras** (`ChristmasExtras.kt`): Santa's sleigh crosses the header about every 40 seconds
+  while the snow is awake; a "12 sleeps till Christmas" tag in the header turns into "Merry
+  Christmas!" on the 25th; a snow burst plays when a day's hours reach the target; tapping the tree
+  on the countdown card jingles (quiet when the phone is on silent or vibrate) and twinkles its
+  lights; shaking the device makes a short flurry. The shake sensor only listens while the timesheet
+  is open and a Christmas theme is on. Sound: `res/raw/christmas_jingle.wav` (made for this app).
 - **Wording**: Christmas only. The countdown never says "holiday".
 - **Battery**: snow runs at most 60 fps, stops 45 seconds after the last touch (any touch starts
   it again), and does not run when the system animator scale is 0 or KKC sends animations off.
-  Popups have no moving snow.
+  The burst, flurry and tree twinkle play for one to three seconds, also capped at 60 fps, and are
+  skipped when animations are off. Popups have no moving snow.
 - **Fonts**: Cinzel, Great Vibes, Silkscreen and Pixelify Sans in `res/font` (static cuts so they
   work below API 26). Licenses (OFL) are in `docs/font-licenses/`.
 - **Shop catalog**: `shop_catalog.json` lives on the file server, so add these two items there

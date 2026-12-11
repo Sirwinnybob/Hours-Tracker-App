@@ -127,4 +127,58 @@ class ChristmasLookTest {
         b.step(0.1f)    // clamp limit
         for (i in 0 until a.count) assertEquals(b.y[i], a.y[i], 0.0001f)
     }
+
+    // ── Extras ───────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `sleeps tag counts down and says merry christmas on the day`() {
+        assertEquals("14 sleeps till Christmas", sleepsTag(ChristmasSkin.SilentNight, 14))
+        assertEquals("1 sleep till Christmas", sleepsTag(ChristmasSkin.SilentNight, 1))
+        assertEquals("Merry Christmas!", sleepsTag(ChristmasSkin.SilentNight, 0))
+        assertEquals("14 SLEEPS TILL CHRISTMAS", sleepsTag(ChristmasSkin.Sweater, 14))
+        assertEquals("14 sleeps", sleepsTag(ChristmasSkin.SilentNight, 14, compact = true))
+        assertEquals("1 SLEEP", sleepsTag(ChristmasSkin.Sweater, 1, compact = true))
+        assertEquals("MERRY CHRISTMAS!", sleepsTag(ChristmasSkin.Sweater, 0, compact = true))
+    }
+
+    @Test
+    fun `sleigh flies now and then and only for a few seconds`() {
+        assertNull(sleighProgress(0f))
+        assertNull(sleighProgress(5.9f))
+        assertEquals(0f, sleighProgress(6f)!!, 0.0001f)
+        assertEquals(0.5f, sleighProgress(6f + SLEIGH_FLIGHT_S / 2)!!, 0.0001f)
+        assertNull(sleighProgress(6f + SLEIGH_FLIGHT_S + 1f))
+        assertEquals(0f, sleighProgress(6f + SLEIGH_PERIOD_S)!!, 0.001f)
+        // Flying about 7 of every 40 seconds.
+        var flying = 0
+        for (i in 0 until 4_000) if (sleighProgress(6f + i * 0.01f) != null) flying++
+        assertEquals(700.0, flying.toDouble(), 2.0)
+    }
+
+    @Test
+    fun `snow burst only when a day becomes met`() {
+        val before = listOf(true, false, false, false, false, false)
+        assertFalse(dayJustMet(null, before))
+        assertFalse(dayJustMet(before, before))
+        assertTrue(dayJustMet(before, listOf(true, true, false, false, false, false)))
+        assertFalse(dayJustMet(listOf(true, true, false, false, false, false), before))
+        assertFalse(dayJustMet(before, listOf(true, true)))
+    }
+
+    @Test
+    fun `a shake needs two hard jolts and then rests`() {
+        val d = ShakeDetector()
+        val g = 9.81f
+        assertFalse(d.onReading(0f, 0f, g, 0))           // resting
+        assertFalse(d.onReading(0f, 0f, g * 1.5f, 50))   // a bump
+        assertFalse(d.onReading(g * 2.5f, 0f, 0f, 100))  // first jolt
+        assertTrue(d.onReading(-g * 2.5f, 0f, 0f, 300))  // second jolt: shake
+        assertFalse(d.onReading(g * 2.5f, 0f, 0f, 500))  // resting period
+        assertFalse(d.onReading(-g * 2.5f, 0f, 0f, 700))
+        // Two jolts too far apart are not a shake.
+        val e = ShakeDetector()
+        assertFalse(e.onReading(g * 2.5f, 0f, 0f, 10_000))
+        assertFalse(e.onReading(g * 2.5f, 0f, 0f, 11_000))
+        assertTrue(e.onReading(g * 2.5f, 0f, 0f, 11_300))
+    }
 }

@@ -800,6 +800,13 @@ fun TimesheetScreen(
                 val christmas = look.christmas
                 val christmasMotion = remember { com.example.timecard.ui.timesheet.standard.ChristmasMotion() }
                 val christmasClock = com.example.timecard.ui.timesheet.standard.rememberChristmasClock(christmasMotion, kkcAnimDisabled, enabled = christmas != null)
+                // Extras (ChristmasExtras.kt): snow burst when a day's hours are met, shake to snow, ring the tree.
+                val christmasFx = com.example.timecard.ui.timesheet.standard.rememberChristmasEffects(christmasMotion, kkcAnimDisabled)
+                val christmasMovesOk = com.example.timecard.ui.theme.rememberRetroMotion() && !kkcAnimDisabled
+                com.example.timecard.ui.timesheet.standard.ChristmasShakeToSnow(christmasFx, enabled = christmas != null && christmasMovesOk)
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.example.timecard.ui.timesheet.standard.LocalChristmasEffects provides (if (christmas != null) christmasFx else null)
+                ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -902,8 +909,10 @@ fun TimesheetScreen(
                 }
                     if (christmas != null) {
                         com.example.timecard.ui.timesheet.standard.ChristmasFrontSnow(christmas, christmasClock)
+                        com.example.timecard.ui.timesheet.standard.ChristmasEffectsLayer(christmas, christmasFx)
                     }
                 }
+                } // CompositionLocalProvider
             }
         } // end of main composable
 

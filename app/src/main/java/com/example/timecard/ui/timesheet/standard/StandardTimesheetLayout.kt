@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -123,6 +124,17 @@ private fun ChristmasTimesheetBody(
 ) {
     val weekStart = weekStartOf(uiState.activeWeekDate)
     val wide = LocalConfiguration.current.screenWidthDp >= 960
+
+    // Snow burst when a day's hours reach the target. The first look at a week (and loading) never bursts.
+    val fx = LocalChristmasEffects.current
+    val met = days.map { it.state == DayState.Met }
+    val seenMet = remember(uiState.activeWeekDate, uiState.isViewingPrevious) { arrayOfNulls<List<Boolean>>(1) }
+    LaunchedEffect(met, uiState.isDataLoaded) {
+        if (!uiState.isDataLoaded) return@LaunchedEffect
+        if (dayJustMet(seenMet[0], met)) fx?.burst()
+        seenMet[0] = met
+    }
+
     LazyColumn(
         modifier = modifier.fillMaxSize().imePadding(),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = bottomPadding),
