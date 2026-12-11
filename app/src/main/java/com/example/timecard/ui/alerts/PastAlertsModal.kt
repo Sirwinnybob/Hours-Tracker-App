@@ -1,5 +1,6 @@
 package com.example.timecard.ui.alerts
 
+import com.example.timecard.ui.theme.christmasSheet
 import com.example.timecard.ui.theme.doubleBeveledBorder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -78,6 +79,7 @@ fun PastAlertsModal(
                         if (colors.isLcars) RectangleShape else com.example.timecard.ui.theme.timecardShape(RoundedCornerShape(16.dp))
                     )
                     .then(if (colors.isRetro) Modifier.doubleBeveledBorder() else Modifier)
+                    .christmasSheet(colors, RoundedCornerShape(16.dp))
             ) {
                 if (colors.isRetro) {
                     com.example.timecard.ui.theme.RetroTitleBar(title = "PAST ALERTS", onClose = onDismiss)

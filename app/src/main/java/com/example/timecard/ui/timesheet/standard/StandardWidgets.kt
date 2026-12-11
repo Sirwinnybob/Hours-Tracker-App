@@ -20,6 +20,11 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.unit.TextUnit
+import com.example.timecard.ui.theme.ChristmasSkin
 import com.example.timecard.kkcnav.KkcInterFontFamily
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,17 +49,36 @@ internal val CardShape = RoundedCornerShape(16.dp)
 internal val CellShape = RoundedCornerShape(10.dp)
 internal val PillShape = RoundedCornerShape(50)
 
+/** Font for hour figures and the size factor it needs (VT323 on the Christmas Sweater runs small). */
+@Immutable
+internal data class HoursNumbers(val family: FontFamily, val scale: Float = 1f)
+
+internal val LocalHoursNumbers = staticCompositionLocalOf { HoursNumbers(JetBrainsMonoFontFamily) }
+
 /** Monospace for every hour figure, so columns of numbers line up. */
-internal val HoursMono: FontFamily = JetBrainsMonoFontFamily
+internal val HoursMono: FontFamily
+    @Composable @ReadOnlyComposable get() = LocalHoursNumbers.current.family
 
-internal fun monoStyle(size: Int, color: Color, weight: FontWeight = FontWeight.Bold) =
-    TextStyle(fontFamily = HoursMono, fontSize = size.sp, fontWeight = weight, color = color)
+/** [size] in sp, scaled for the current hours font. */
+@Composable @ReadOnlyComposable
+internal fun hoursSp(size: Int): TextUnit = (size * LocalHoursNumbers.current.scale).sp
 
-/** KKC's UI font (Inter, kkcnav/KkcNavTypography.kt) for everything in the standard layout. */
+@Composable @ReadOnlyComposable
+internal fun monoStyle(size: Int, color: Color, weight: FontWeight = FontWeight.Bold): TextStyle {
+    val n = LocalHoursNumbers.current
+    return TextStyle(fontFamily = n.family, fontSize = (size * n.scale).sp, fontWeight = weight, color = color)
+}
+
+/**
+ * KKC's UI font (Inter, kkcnav/KkcNavTypography.kt) for everything in the standard layout, or the
+ * equipped Christmas theme's fonts ([look] defaults to the current standard look).
+ */
 @Composable
-internal fun StandardText(content: @Composable () -> Unit) {
+internal fun StandardText(look: StandardLook? = null, content: @Composable () -> Unit) {
+    val l = look ?: currentStandardLook()
     CompositionLocalProvider(
-        LocalTextStyle provides LocalTextStyle.current.merge(TextStyle(fontFamily = KkcInterFontFamily, fontWeight = FontWeight.Normal)),
+        LocalTextStyle provides LocalTextStyle.current.merge(TextStyle(fontFamily = l.bodyFont ?: KkcInterFontFamily, fontWeight = FontWeight.Normal)),
+        LocalHoursNumbers provides HoursNumbers(l.numberFont ?: JetBrainsMonoFontFamily, l.numberScale),
         content = content
     )
 }
@@ -66,13 +90,15 @@ internal fun SectionCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val christmas = look.christmas
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .shadow(4.dp, CardShape, ambientColor = look.shadow, spotColor = look.shadow)
-            .clip(CardShape)
-            .background(look.surface)
-            .padding(16.dp),
+            .then(
+                if (christmas != null) Modifier.christmasCard(look, christmas)
+                else Modifier.shadow(4.dp, CardShape, ambientColor = look.shadow, spotColor = look.shadow).clip(CardShape).background(look.surface)
+            )
+            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = if (christmas != null) christmasCardTopPadding(christmas) else 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
         content = content
     )
@@ -87,7 +113,20 @@ internal fun SectionTitle(
     trailing: @Composable RowScope.() -> Unit = {}
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(title, color = look.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        if (look.christmas != null) {
+            // Christmas themes: capitals in the theme's title font (Cinzel / Silkscreen), spaced out.
+            Text(
+                title.uppercase(),
+                color = look.title ?: look.text,
+                fontFamily = look.titleFont,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = if (look.christmas == ChristmasSkin.SilentNight) 2.sp else 0.5.sp,
+                maxLines = 1
+            )
+        } else {
+            Text(title, color = look.text, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        }
         if (subtitle != null) Text(subtitle, color = look.text2, fontSize = 14.sp, maxLines = 1)
         Box(Modifier.weight(1f))
         trailing()

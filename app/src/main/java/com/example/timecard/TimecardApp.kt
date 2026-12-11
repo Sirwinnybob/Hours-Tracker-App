@@ -431,6 +431,7 @@ fun TimecardApp(
                         ),
                         onKkcNavigate = kkcOnNavigate,
                         kkcLcarsAnim = kkcLcarsAnimNow,
+                        kkcAnimDisabled = kkcNavBar?.animDisabled == true,
                         timesheetViewModel = timesheetViewModel,
                         alertsViewModel = alertsViewModel,
                         statsViewModel = statsViewModel,
@@ -577,11 +578,12 @@ fun TimecardApp(
                         payload = kkcNavBar,
                         source = kkcNavSource,
                         darkTheme = colors.isDark,
+                        // Christmas themes give the bar its own glass (green knit / night navy), see ChristmasSkin.
                         htColors = kkcNavColorsFromHt(
-                            accent = colors.accent,
-                            textSecondary = colors.textSecondary,
-                            pill = colors.hover,
-                            surface = colors.surface,
+                            accent = colors.christmas?.navAccent ?: colors.accent,
+                            textSecondary = colors.christmas?.navInk ?: colors.textSecondary,
+                            pill = colors.christmas?.navPill ?: colors.hover,
+                            surface = colors.christmas?.navGlass ?: colors.surface,
                             error = scheme.error,
                             onError = scheme.onError
                         ),

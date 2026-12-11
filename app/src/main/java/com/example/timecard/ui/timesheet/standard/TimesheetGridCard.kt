@@ -361,7 +361,7 @@ private fun HourCell(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            if (value.isEmpty() && !focused) Text("–", color = look.empty, fontSize = 15.sp, fontFamily = HoursMono)
+            if (value.isEmpty() && !focused) Text("–", color = look.empty, fontSize = hoursSp(15), fontFamily = HoursMono)
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,

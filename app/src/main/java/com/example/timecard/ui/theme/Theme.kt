@@ -49,7 +49,9 @@ class TimecardColors(
     val isOled: Boolean,
     val isTerminal: Boolean,
     val isLcars: Boolean = false,
-    val isRetro: Boolean = false
+    val isRetro: Boolean = false,
+    /** Set only by the Christmas themes (ChristmasTheme.kt); drives the snow, scene and card decoration. */
+    val christmas: ChristmasSkin? = null
 ) {
     val backgroundBrush: Brush
         get() = Brush.linearGradient(listOf(backgroundFrom, backgroundTo))
@@ -573,7 +575,8 @@ fun TimecardColors.withAccent(newAccent: Color) = TimecardColors(
     landingGradientMid = landingGradientMid,
     landingGradientEnd = landingGradientEnd,
     tableHeader = tableHeader, chartColors = chartColors,
-    accent = newAccent, isRed = isRed, isDark = isDark, isOled = isOled, isTerminal = isTerminal, isLcars = isLcars, isRetro = isRetro
+    accent = newAccent, isRed = isRed, isDark = isDark, isOled = isOled, isTerminal = isTerminal, isLcars = isLcars, isRetro = isRetro,
+    christmas = christmas
 )
 
 /** Maps an accentColor key (stored in profile.json) to a Color, or null for default. */
@@ -590,6 +593,8 @@ fun accentColorFor(key: String?): Color? = when (key) {
     "lcars" -> Color(0xFFFF9900)
     "starwars" -> Color(0xFFFFE81F)
     "retro" -> Color(0xFF00BFFF)
+    "silentnight" -> SilentNightGold
+    "sweater" -> SweaterRed
     else     -> null
 }
 
@@ -607,6 +612,8 @@ val ACCENT_UNLOCKS = listOf(
     Triple("lcars",  Color(0xFFFF9900), "accent_lcars"),
     Triple("starwars", Color(0xFFFFE81F), "accent_starwars"),
     Triple("retro", Color(0xFF00BFFF), "accent_retro"),
+    Triple("silentnight", SilentNightGold, "accent_silentnight"),
+    Triple("sweater", SweaterRed, "accent_sweater"),
 )
 
 /**
@@ -682,6 +689,16 @@ fun TimecardTheme(
             timecardColors = RetroTimecardColors
             materialColors = RetroMaterialColors
         }
+        "silentnight" -> {
+            // Silent Night: always dark (night sky, frosted navy glass)
+            timecardColors = SilentNightTimecardColors
+            materialColors = SilentNightMaterialColors
+        }
+        "sweater" -> {
+            // Christmas Sweater: always light (cream knit panels on red)
+            timecardColors = SweaterTimecardColors
+            materialColors = SweaterMaterialColors
+        }
     }
 
     if (kkcColors != null && accentColorFor(accentKey) == null) {
@@ -689,10 +706,12 @@ fun TimecardTheme(
         materialColors = materialColors.followingKkc(kkcColors, timecardColors)
     }
 
+    val christmasSkin = timecardColors.christmas
     CompositionLocalProvider(LocalTimecardColors provides timecardColors) {
         val typography = when {
             timecardColors.isLcars -> LcarsTypography
             timecardColors.isRetro -> RetroTypography
+            christmasSkin != null -> christmasTypography(christmasSkin)
             timecardColors.isTerminal -> TerminalTypography
             else -> KkcInterTypography
         }

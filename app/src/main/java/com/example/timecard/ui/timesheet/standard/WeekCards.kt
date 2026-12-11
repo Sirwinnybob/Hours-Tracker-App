@@ -43,10 +43,10 @@ internal fun WeekStripCard(
         SectionTitle(look, if (isViewingPrevious) "Last week" else "This week", weekRange) {
             Text(
                 buildAnnotatedString {
-                    withStyle(SpanStyle(fontFamily = HoursMono, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = look.text)) {
+                    withStyle(SpanStyle(fontFamily = HoursMono, fontSize = hoursSp(22), fontWeight = FontWeight.Bold, color = look.text)) {
                         append(formatHours(weekTotal))
                     }
-                    withStyle(SpanStyle(fontFamily = HoursMono, fontSize = 15.sp, color = look.text2)) { append(" / 40 h") }
+                    withStyle(SpanStyle(fontFamily = HoursMono, fontSize = hoursSp(15), color = look.text2)) { append(" / 40 h") }
                 }
             )
             val left = (DayTargets.WEEK_TARGET - weekTotal).coerceAtLeast(0.0)
@@ -86,6 +86,7 @@ private fun DayTile(look: StandardLook, day: DaySummary, modifier: Modifier) {
     ) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(day.label, color = look.text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+            look.christmas?.let { skin -> if (day.state == DayState.Met) ChristmasDayMark(skin) }
             Text(day.date, color = look.text2, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         Text(
@@ -107,12 +108,30 @@ data class JobShare(val job: String, val name: String?, val hours: Double)
 
 /** "Where the week went": hours per job, biggest first. Hidden when nothing is logged (collapses). */
 @Composable
-internal fun WeekSplitCard(look: StandardLook, shares: List<JobShare>, onStats: () -> Unit) {
+internal fun WeekSplitCard(look: StandardLook, shares: List<JobShare>, onStats: () -> Unit, compact: Boolean = false) {
     if (shares.isEmpty()) return
     val total = shares.sumOf { it.hours }.coerceAtLeast(0.01)
     SectionCard(look) {
         SectionTitle(look, "Where the week went") {
-            PillButton("Stats", look, onStats, kind = PillKind.Tonal, icon = HoursIcons.Stats, height = 36.dp)
+            if (compact) IconAction(HoursIcons.Stats, "Stats", look, onStats, tonal = true, size = 36.dp)
+            else PillButton("Stats", look, onStats, kind = PillKind.Tonal, icon = HoursIcons.Stats, height = 36.dp)
+        }
+        if (compact) {
+            // Narrow side column (Christmas landscape layout): name line, then the bar under it.
+            shares.forEach { share ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(share.job, color = look.text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                        Text(
+                            share.name ?: "", color = look.text2, fontSize = 12.sp, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                        )
+                        Text("${formatHours(share.hours)} h", style = monoStyle(14, look.text))
+                    }
+                    ProgressBar((share.hours / total).toFloat(), look.weekBar, look.soft, height = 6.dp)
+                }
+            }
+            return@SectionCard
         }
         shares.forEach { share ->
             Box(Modifier.fillMaxWidth().height(1.dp).background(look.line))

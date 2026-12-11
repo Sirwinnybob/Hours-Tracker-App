@@ -7,7 +7,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.font.FontFamily
 import com.example.timecard.kkcnav.KkcNavBarColors
+import com.example.timecard.ui.theme.ChristmasSkin
 import com.example.timecard.ui.theme.LocalTimecardColors
 import com.example.timecard.ui.theme.TimecardColors
 import kotlin.math.abs
@@ -51,7 +53,20 @@ data class StandardLook(
     val progress: Color,
     val progressText: Color,
     val warn: Color,
-    val shadow: Color
+    val shadow: Color,
+    /** Christmas themes only (ChristmasLook.kt, ChristmasChrome.kt): card decoration, scene, snow, fonts. */
+    val christmas: ChristmasSkin? = null,
+    /** Card title color; null → [text]. */
+    val title: Color? = null,
+    /** Week switch track and its unselected label; null → [primary] / [onPrimary]. */
+    val segTrack: Color? = null,
+    val onSegTrack: Color? = null,
+    /** Fonts; null → KKC's Inter for text and JetBrains Mono for hours. */
+    val bodyFont: FontFamily? = null,
+    val titleFont: FontFamily? = null,
+    val numberFont: FontFamily? = null,
+    /** Hour figures are drawn at size × this (VT323 runs small). */
+    val numberScale: Float = 1f
 )
 
 /** Set by TimecardApp. Null → derive from the current Hours Tracker theme. */
@@ -143,6 +158,7 @@ fun standardLookFromKkc(colors: KkcNavBarColors, dark: Boolean): StandardLook {
 
 /** An Hours Tracker theme (standard light/dark/OLED or an equipped Shop theme) as a standard look. */
 fun standardLookFromTimecard(c: TimecardColors): StandardLook {
+    c.christmas?.let { return christmasStandardLook(it) }
     val accent = c.accent
     val (done, doneText, doneSoft) = if (c.isDark) DARK_STATUS else LIGHT_STATUS
     val (prog, progText) = if (c.isDark) DARK_PROGRESS else LIGHT_PROGRESS

@@ -5,6 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalConfiguration
+import com.example.timecard.ui.theme.ChristmasSkin
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,12 +59,21 @@ internal fun StandardTimesheetBody(
     onShop: () -> Unit,
     onStats: () -> Unit,
     bottomPadding: Dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Christmas themes only: Kustom Kash for the shop card and the first name for the countdown. */
+    coins: Int = 0,
+    firstName: String? = null
 ) {
     val weekStart = weekStartOf(uiState.activeWeekDate)
     val todayIndex = if (uiState.isViewingPrevious) null else todayIndexIn(weekStart, LocalDate.now())
     val days = summarizeDays((0 until 6).map { uiState.getDayTotal(it) }, weekStart, todayIndex)
     val shares = jobShares(uiState, activeJobs)
+
+    val christmas = look.christmas
+    if (christmas != null) {
+        ChristmasTimesheetBody(look, christmas, uiState, days, shares, activeJobs, canUndo, canRedo, actions, shopLabel, onShop, onStats, bottomPadding, coins, firstName, modifier)
+        return
+    }
 
     LazyColumn(
         // imePadding: the list ends at the keyboard, so a focused hour cell on a low row scrolls into view.
@@ -81,6 +94,75 @@ internal fun StandardTimesheetBody(
         }
         item(key = "split") {
             Box(Modifier.widthIn(max = 1100.dp)) { WeekSplitCard(look, shares, onStats) }
+        }
+    }
+}
+
+/**
+ * The same body in a Christmas theme: the week and grid, then where the week went, the shop and the
+ * countdown to Christmas. On a wide (landscape tablet) screen those three sit in a column on the right.
+ */
+@Composable
+private fun ChristmasTimesheetBody(
+    look: StandardLook,
+    skin: ChristmasSkin,
+    uiState: TimesheetUiState,
+    days: List<DaySummary>,
+    shares: List<JobShare>,
+    activeJobs: List<ActiveJob>,
+    canUndo: Boolean,
+    canRedo: Boolean,
+    actions: GridActions,
+    shopLabel: String?,
+    onShop: () -> Unit,
+    onStats: () -> Unit,
+    bottomPadding: Dp,
+    coins: Int,
+    firstName: String?,
+    modifier: Modifier
+) {
+    val weekStart = weekStartOf(uiState.activeWeekDate)
+    val wide = LocalConfiguration.current.screenWidthDp >= 960
+    LazyColumn(
+        modifier = modifier.fillMaxSize().imePadding(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = bottomPadding),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (wide) {
+            item(key = "xmas-wide") {
+                Row(Modifier.widthIn(max = 1240.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        WeekStripCard(look, days, uiState.getGrandTotal(), weekRangeLabel(weekStart), uiState.isViewingPrevious, shopLabel, onShop)
+                        TimesheetGridCard(look, uiState, days, activeJobs, canUndo, canRedo, actions)
+                    }
+                    Column(Modifier.width(300.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        WeekSplitCard(look, shares, onStats, compact = true)
+                        ChristmasShopCard(look, skin, coins, onShop)
+                        ChristmasCountdownCard(look, skin, firstName, stacked = true)
+                    }
+                }
+            }
+        } else {
+            item(key = "week") {
+                Box(Modifier.widthIn(max = 1100.dp)) {
+                    WeekStripCard(look, days, uiState.getGrandTotal(), weekRangeLabel(weekStart), uiState.isViewingPrevious, shopLabel, onShop)
+                }
+            }
+            item(key = "grid") {
+                Box(Modifier.widthIn(max = 1100.dp)) {
+                    TimesheetGridCard(look, uiState, days, activeJobs, canUndo, canRedo, actions)
+                }
+            }
+            item(key = "split") {
+                Box(Modifier.widthIn(max = 1100.dp)) { WeekSplitCard(look, shares, onStats, compact = true) }
+            }
+            item(key = "xmas-cards") {
+                Row(Modifier.widthIn(max = 1100.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    ChristmasShopCard(look, skin, coins, onShop, Modifier.weight(1f))
+                    ChristmasCountdownCard(look, skin, firstName, Modifier.weight(1f))
+                }
+            }
         }
     }
 }

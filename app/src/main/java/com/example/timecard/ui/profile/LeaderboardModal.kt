@@ -1,5 +1,6 @@
 package com.example.timecard.ui.profile
 
+import com.example.timecard.ui.theme.christmasSheet
 import com.example.timecard.ui.theme.doubleBeveledBorder
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -128,6 +129,7 @@ fun LeaderboardModal(
                         if (colors.isLcars) RectangleShape else com.example.timecard.ui.theme.timecardShape(RoundedCornerShape(20.dp))
                     )
                     .then(if (colors.isRetro) Modifier.doubleBeveledBorder() else Modifier)
+                    .christmasSheet(colors, RoundedCornerShape(20.dp))
             ) {
                 if (colors.isRetro) {
                     com.example.timecard.ui.theme.RetroTitleBar(title = "LEADERBOARD", onClose = onDismiss)
