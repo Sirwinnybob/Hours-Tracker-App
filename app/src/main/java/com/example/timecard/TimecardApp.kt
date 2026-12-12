@@ -620,7 +620,7 @@ fun TimecardApp(
                         slideOutVertically(tween(KKC_GLASS_SWAP_MS)) { it } + fadeOut(tween(KKC_GLASS_SWAP_MS))
                     }
                 ) {
-                    glassStyle?.let { style ->
+                    glassStyle.let { style ->
                         if (kkcLandscapeRail) {
                             KkcNavRail(
                                 payload = kkcNavBar,

@@ -49,7 +49,7 @@ class ChristmasLookTest {
         assertEquals(1, daysUntilChristmas(LocalDate.of(2026, 12, 24)))
         assertEquals(0, daysUntilChristmas(LocalDate.of(2026, 12, 25)))
         assertEquals(364, daysUntilChristmas(LocalDate.of(2026, 12, 26)))
-        assertEquals(359, daysUntilChristmas(LocalDate.of(2027, 1, 1)))
+        assertEquals(358, daysUntilChristmas(LocalDate.of(2027, 1, 1)))
         // 2028 is a leap year.
         assertEquals(359, daysUntilChristmas(LocalDate.of(2028, 1, 1)))
     }

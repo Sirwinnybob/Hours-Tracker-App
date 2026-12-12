@@ -68,9 +68,12 @@ class KkcNavRailTest {
     @Test
     fun timesheetLeavesRoomOnTheRightButPaintsTheBackgroundUnderTheRail() {
         val timesheet = read("java/com/example/timecard/ui/timesheet/TimesheetScreen.kt")
+        // Standard layout: an unpadded full-size outer Box paints the KKC-look background (StandardLook), or the
+        // Christmas scene, under the rail. The inner Box then pads for the status bar and the rail.
         val padded = Regex(
-            // Standard layout paints its KKC-look background (StandardLook) under the rail, then pads.
-            "\\.background\\(look\\.background\\)\\s*\\.statusBarsPadding\\(\\)\\s*" +
+            "Modifier\\s*\\.fillMaxSize\\(\\)\\s*\\.then\\([\\s\\S]{0,600}?else Modifier\\.background\\(look\\.background\\)" +
+                "[\\s\\S]{0,400}?ChristmasBackdrop\\([\\s\\S]{0,200}?Box\\(\\s*modifier = Modifier\\s*\\.fillMaxSize\\(\\)\\s*" +
+                "\\.statusBarsPadding\\(\\)\\s*" +
                 "\\.padding\\(end = if \\(kkcLandscapeNav\\) com\\.example\\.timecard\\.kkcnav\\.KkcLandscapeRailClearance else 0\\.dp\\)"
         )
         assertTrue(padded.containsMatchIn(timesheet))
