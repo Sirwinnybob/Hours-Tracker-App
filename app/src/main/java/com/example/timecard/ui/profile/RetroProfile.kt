@@ -71,7 +71,7 @@ private val RetroThemeNames = mapOf(
     "teal" to "Isle", "gold" to "Daybreak", "red" to "Red",
     "hacker" to "Hacker", "sunset" to "Sunset", "midnight" to "Midnight",
     "ocean" to "Ocean", "lcars" to "LCARS", "starwars" to "Star Wars",
-    "retro" to "Retro"
+    "retro" to "Retro", "silentnight" to "Silent Night", "sweater" to "Christmas Sweater"
 )
 
 /** Downscales a picked photo to at most 512px and re-encodes it as JPEG (same rules as the standard profile). */

@@ -56,6 +56,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.timecard.ui.theme.ChristmasSkin
+import com.example.timecard.ui.theme.christmasSnowSurface
 import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
@@ -107,6 +109,7 @@ internal fun KkcNavRail(
     payload: KkcNavBarPayload,
     style: KkcNavBarStyle,
     hazeState: HazeState?,
+    christmasSkin: ChristmasSkin?,
     darkTheme: Boolean,
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -117,6 +120,7 @@ internal fun KkcNavRail(
             .fillMaxHeight()
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
             .padding(top = KkcRailEdgeMargin, bottom = KkcRailEdgeMargin, end = KkcRailEdgeMargin)
+            .christmasSnowSurface(christmasSkin, shape)
             .kkcRailGlass(payload, style, hazeState, shape)
     ) {
         KkcRailIconColumn(payload, style, darkTheme, onNavigate)

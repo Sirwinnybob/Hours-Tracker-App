@@ -1,5 +1,6 @@
 package com.example.timecard.ui.profile
 
+import com.example.timecard.ui.theme.christmasSheet
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -63,6 +64,7 @@ fun UserProfileSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(if (colors.isLcars) Color.Black else colors.surface)
+                    .christmasSheet(colors, androidx.compose.ui.graphics.RectangleShape)
                     .then(if (!colors.isLcars) Modifier.padding(24.dp) else Modifier.padding(16.dp))
                     .verticalScroll(scrollState),
                 horizontalAlignment = Alignment.CenterHorizontally

@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.setValue
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -147,7 +148,9 @@ fun TimesheetScreen(
     // Colors for the standard layout (ui/timesheet/standard/StandardLook.kt); null → current HT theme.
     standardLook: com.example.timecard.ui.timesheet.standard.StandardLook? = null,
     onKkcNavigate: (String) -> Unit = {},
-    kkcLcarsAnim: com.example.timecard.kkcnav.KkcLcarsBlockAnim = com.example.timecard.kkcnav.KkcLcarsBlockAnim.None
+    kkcLcarsAnim: com.example.timecard.kkcnav.KkcLcarsBlockAnim = com.example.timecard.kkcnav.KkcLcarsBlockAnim.None,
+    // KKC sent "animations off": the Christmas snow and other movers stay still.
+    kkcAnimDisabled: Boolean = false
 ) {
     val uiState by timesheetViewModel.uiState.collectAsStateWithLifecycle()
     val colors = LocalTimecardColors.current
@@ -792,14 +795,43 @@ fun TimesheetScreen(
                     else -> "${newShopItems.size} new in the Shop"
                 }
                 val openStats = { statsViewModel.loadStats(StatsPeriod.ThisWeek); navController.navigate("stats") }
+                // Christmas themes (ui/theme/ChristmasTheme.kt): a scene behind the cards, a trim under the
+                // header and snow. The snow sleeps 45 s after the last touch (see ChristmasChrome.kt).
+                val christmas = look.christmas
+                val surfaceSnow = com.example.timecard.ui.theme.LocalChristmasSnowClock.current
+                val christmasMotion = surfaceSnow?.motion ?: remember { com.example.timecard.ui.timesheet.standard.ChristmasMotion() }
+                val christmasClock = surfaceSnow?.seconds ?: com.example.timecard.ui.timesheet.standard.rememberChristmasClock(christmasMotion, kkcAnimDisabled, enabled = christmas != null)
+                // Extras (ChristmasExtras.kt): snow burst when a day's hours are met, shake to snow, ring the tree.
+                val christmasFx = com.example.timecard.ui.timesheet.standard.rememberChristmasEffects(christmasMotion, kkcAnimDisabled)
+                val christmasMovesOk = com.example.timecard.ui.theme.rememberRetroMotion() && !kkcAnimDisabled
+                com.example.timecard.ui.timesheet.standard.ChristmasShakeToSnow(christmasFx, enabled = christmas != null && christmasMovesOk)
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.example.timecard.ui.timesheet.standard.LocalChristmasEffects provides (if (christmas != null) christmasFx else null)
+                ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(look.background)
+                        .then(
+                            if (christmas != null) Modifier.pointerInput(christmasMotion) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                                        christmasMotion.touch()
+                                    }
+                                }
+                            } else Modifier.background(look.background)
+                        )
+                ) {
+                    if (christmas != null) {
+                        com.example.timecard.ui.timesheet.standard.ChristmasBackdrop(christmas, christmasClock)
+                    }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
                         .statusBarsPadding()
                         .padding(end = if (kkcLandscapeNav) com.example.timecard.kkcnav.KkcLandscapeRailClearance else 0.dp)
                 ) {
-                    com.example.timecard.ui.timesheet.standard.StandardText { Column(modifier = Modifier.fillMaxSize()) {
+                    com.example.timecard.ui.timesheet.standard.StandardText(look) { Column(modifier = Modifier.fillMaxSize()) {
                         StandardHeader(
                             look = look,
                             nameForMeasure = profileViewModel?.profile?.displayName ?: employeeDisplayName,
@@ -838,6 +870,9 @@ fun TimesheetScreen(
                             },
                             onNameMeasured = onNameMeasured
                         )
+                        if (christmas != null) {
+                            com.example.timecard.ui.timesheet.standard.ChristmasHeaderTrim(look, christmas, christmasClock)
+                        }
                         if (uiState.isLockedByAnotherUser) {
                             StandardLockedNotice(look, Modifier.weight(1f))
                         } else {
@@ -866,11 +901,18 @@ fun TimesheetScreen(
                                 onStats = openStats,
                                 // The KKC glass bar floats over the bottom in portrait; leave room to scroll past it.
                                 bottomPadding = if (launchedByKkc && !kkcLandscapeNav) 112.dp else 24.dp,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                coins = profileViewModel?.profile?.coins ?: 0,
+                                firstName = (profileViewModel?.profile?.displayName ?: employeeDisplayName).trim().substringBefore(' ')
                             )
                         }
                     } }
                 }
+                    if (christmas != null) {
+                        com.example.timecard.ui.timesheet.standard.ChristmasEffectsLayer(christmas, christmasFx)
+                    }
+                }
+                } // CompositionLocalProvider
             }
         } // end of main composable
 

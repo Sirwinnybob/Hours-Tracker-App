@@ -69,3 +69,39 @@ Current accent keys: `orange` (Sunrise), `purple`/`midnight` (Twilight/Midnight)
   surface (the standard themes reuse `LightTextGreen` / `DarkTextGreen`).
 - Switch the moon toggle (Light, Dark, OLED) with the theme equipped and confirm the variant you
   intended appears.
+
+## Christmas themes (Silent Night and Christmas Sweater)
+
+Two full themes share one layout and differ only in look: `silentnight` (navy night sky, gold
+star, village, falling snow) and `sweater` (knit red and green, Fair Isle band, pixel snow).
+
+- **Code**: `ui/theme/ChristmasTheme.kt` (colors, fonts, typography), `ui/theme/ChristmasDrawing.kt`
+  (`Modifier.christmasSheet` for the older popups), `ui/timesheet/standard/ChristmasLook.kt`
+  (standard-layout colors, countdown words, snow timing) and `ChristmasChrome.kt` (backdrop,
+  header trim, cards, countdown, shop card, dialog trim). `TimecardColors.christmas` says which
+  one is active; everything else checks that field.
+- **Screens**: timesheet (backdrop, header trim, countdown and shop cards), every
+  `StandardDialog` (settings, shop and the other standard popups get the backdrop and trim), and
+  the older Stats, Leaderboard, Challenges, Past Alerts and profile sheets through
+  `christmasSheet`. Alert popups keep their alert colors on purpose. The navbar keeps KKC's
+  layout and icons and takes the theme's colors.
+- **Extras** (`ChristmasExtras.kt`): Santa's sleigh crosses the header about every 40 seconds
+  while the snow is awake; a "12 sleeps till Christmas" tag in the header turns into "Merry
+  Christmas!" on the 25th; a snow burst plays when a day's hours reach the target; tapping the tree
+  on the countdown card jingles (quiet when the phone is on silent or vibrate) and twinkles its
+  lights; shaking the device makes a short flurry. The shake sensor only listens while the timesheet
+  is open and a Christmas theme is on. Sound: `res/raw/christmas_jingle.wav` (made for this app).
+- **Wording**: Christmas only. The countdown never says "holiday".
+- **Battery**: snow runs at most 60 fps, stops 45 seconds after the last touch (any touch starts
+  it again), and does not run when the system animator scale is 0 or KKC sends animations off.
+  The burst, flurry and tree twinkle play for one to three seconds, also capped at 60 fps, and are
+  skipped when animations are off. Popups have no moving snow.
+- **Fonts**: Cinzel, Great Vibes, Silkscreen and Pixelify Sans in `res/font` (static cuts so they
+  work below API 26). Licenses (OFL) are in `docs/font-licenses/`.
+- **Shop catalog**: `shop_catalog.json` lives on the file server, so add these two items there
+  (the prices are placeholders, set your own):
+
+```json
+{ "id": "accent_silentnight", "title": "Silent Night", "description": "A calm, starry Christmas night with falling snow.", "price": 500, "category": "theme", "icon": "⭐", "inShop": true, "isSpecial": true }
+{ "id": "accent_sweater", "title": "Christmas Sweater", "description": "A knit Christmas sweater with pixel snow.", "price": 500, "category": "theme", "icon": "🎄", "inShop": true, "isSpecial": true }
+```

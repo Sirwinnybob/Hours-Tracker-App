@@ -25,6 +25,7 @@ import com.example.timecard.kkcnav.KkcRetroNavBar
 import com.example.timecard.kkcnav.KkcNavBar
 import com.example.timecard.kkcnav.KkcNavBarPayload
 import com.example.timecard.ui.timesheet.standard.standardLookSource
+import com.example.timecard.ui.timesheet.standard.ChristmasFrontSnow
 import com.example.timecard.kkcnav.KkcNavBarSource
 import com.example.timecard.kkcnav.KkcReturnNavigation
 import com.example.timecard.kkcnav.kkcNavBarSource
@@ -77,9 +78,12 @@ import com.example.timecard.ui.shop.ShopViewModel
 import com.example.timecard.ui.stats.StatsViewModel
 
 import com.example.timecard.ui.theme.LocalTimecardColors
+import com.example.timecard.ui.theme.ChristmasSnowScope
+import com.example.timecard.ui.theme.LocalChristmasSnowClock
 import com.example.timecard.ui.theme.ThemeState
 import com.example.timecard.ui.theme.TimecardTheme
 import com.example.timecard.ui.theme.accentColorFor
+import com.example.timecard.ui.theme.wakeChristmasSnow
 import com.example.timecard.ui.timesheet.TimesheetScreen
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
@@ -384,7 +388,8 @@ fun TimecardApp(
             }
         }
 
-        Box(modifier = Modifier.fillMaxSize()) {
+        ChristmasSnowScope(colors.christmas, kkcNavBar?.animDisabled == true) {
+        Box(modifier = Modifier.fillMaxSize().wakeChristmasSnow()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -431,6 +436,7 @@ fun TimecardApp(
                         ),
                         onKkcNavigate = kkcOnNavigate,
                         kkcLcarsAnim = kkcLcarsAnimNow,
+                        kkcAnimDisabled = kkcNavBar?.animDisabled == true,
                         timesheetViewModel = timesheetViewModel,
                         alertsViewModel = alertsViewModel,
                         statsViewModel = statsViewModel,
@@ -512,6 +518,12 @@ fun TimecardApp(
             )
             }
 
+            val snowfall = LocalChristmasSnowClock.current
+            val christmas = colors.christmas
+            if (!showSplash && snowfall != null && christmas != null) {
+                ChristmasFrontSnow(christmas, snowfall.seconds)
+            }
+
             // Splash screen — plays once on launch, fades out after animation completes
             AnimatedVisibility(
                 visible = showSplash,
@@ -577,11 +589,12 @@ fun TimecardApp(
                         payload = kkcNavBar,
                         source = kkcNavSource,
                         darkTheme = colors.isDark,
+                        // Christmas themes give the bar its own glass (green knit / night navy), see ChristmasSkin.
                         htColors = kkcNavColorsFromHt(
-                            accent = colors.accent,
-                            textSecondary = colors.textSecondary,
-                            pill = colors.hover,
-                            surface = colors.surface,
+                            accent = colors.christmas?.navAccent ?: colors.accent,
+                            textSecondary = colors.christmas?.navInk ?: colors.textSecondary,
+                            pill = colors.christmas?.navPill ?: colors.hover,
+                            surface = colors.christmas?.navGlass ?: colors.surface,
                             error = scheme.error,
                             onError = scheme.onError
                         ),
@@ -618,12 +631,13 @@ fun TimecardApp(
                         slideOutVertically(tween(KKC_GLASS_SWAP_MS)) { it } + fadeOut(tween(KKC_GLASS_SWAP_MS))
                     }
                 ) {
-                    glassStyle?.let { style ->
+                    glassStyle.let { style ->
                         if (kkcLandscapeRail) {
                             KkcNavRail(
                                 payload = kkcNavBar,
                                 style = style,
                                 hazeState = kkcHazeState,
+                                christmasSkin = colors.christmas,
                                 darkTheme = colors.isDark,
                                 onNavigate = kkcOnNavigate
                             )
@@ -632,12 +646,14 @@ fun TimecardApp(
                                 payload = kkcNavBar,
                                 style = style,
                                 hazeState = kkcHazeState,
+                                christmasSkin = colors.christmas,
                                 onNavigate = kkcOnNavigate
                             )
                         }
                     }
                 }
             }
+        }
         }
     }
 }

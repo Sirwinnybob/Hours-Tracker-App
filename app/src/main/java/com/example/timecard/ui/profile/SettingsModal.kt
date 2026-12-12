@@ -885,7 +885,7 @@ fun SettingsModal(
                     "teal" to "Isle", "gold" to "Daybreak", "red" to "Red",
                     "hacker" to "Hacker", "sunset" to "Sunset", "midnight" to "Midnight",
                     "ocean" to "Ocean", "lcars" to "LCARS", "starwars" to "Star Wars",
-                    "retro" to "Retro"
+                    "retro" to "Retro", "silentnight" to "Silent Night", "sweater" to "Christmas Sweater"
                 )
                 val allThemeEntries = buildList {
                     add(Triple<String?, androidx.compose.ui.graphics.Color, String?>(null, com.example.timecard.ui.theme.AccentBlue, null))

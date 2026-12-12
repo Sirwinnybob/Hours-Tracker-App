@@ -29,6 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.timecard.ui.theme.ChristmasSkin
+import com.example.timecard.ui.theme.christmasSnowSurface
+import com.example.timecard.ui.theme.wakeChristmasSnow
 
 /**
  * KKC-style popup for the standard theme: 20dp sheet on the tinted canvas color, white title bar
@@ -50,20 +53,28 @@ fun StandardDialog(
 ) {
     val look = currentStandardLook()
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        StandardText {
+        StandardText(look) {
             Box(
-                modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 28.dp),
+                modifier = Modifier.fillMaxSize().wakeChristmasSnow().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 28.dp),
                 contentAlignment = Alignment.Center
             ) {
                 val shape = RoundedCornerShape(20.dp)
-                Column(
+                val christmas = look.christmas
+                Box(
                     modifier = Modifier
                         .widthIn(max = maxWidth)
                         .fillMaxWidth()
                         .then(if (fullHeight) Modifier.fillMaxSize() else Modifier)
+                        .christmasSnowSurface(christmas, shape)
                         .shadow(16.dp, shape)
                         .clip(shape)
-                        .background(look.head)
+                        .then(if (christmas == null) Modifier.background(look.head) else Modifier)
+                ) {
+                if (christmas != null) ChristmasDialogBackdrop(christmas, Modifier.matchParentSize())
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(if (fullHeight) Modifier.fillMaxSize() else Modifier)
                 ) {
                     Row(
                         modifier = Modifier
@@ -75,13 +86,23 @@ fun StandardDialog(
                     ) {
                         if (leading != null) leading()
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(title, color = look.text, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (christmas != null) {
+                                Text(
+                                    title.uppercase(), color = look.title ?: look.text, fontFamily = look.titleFont,
+                                    fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                                    letterSpacing = if (christmas == ChristmasSkin.SilentNight) 2.sp else 0.5.sp,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                                )
+                            } else {
+                                Text(title, color = look.text, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
                             if (subtitle != null) Text(subtitle, color = look.text2, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (trailing != null) trailing()
                         IconAction(HoursIcons.Close, "Close", look, onDismiss, tonal = true, size = 48.dp)
                     }
-                    Box(Modifier.fillMaxWidth().heightIn(min = 1.dp).background(look.line))
+                    if (christmas != null) ChristmasDialogTrim(christmas)
+                    else Box(Modifier.fillMaxWidth().heightIn(min = 1.dp).background(look.line))
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -99,6 +120,7 @@ fun StandardDialog(
                             content = footer
                         )
                     }
+                }
                 }
             }
         }

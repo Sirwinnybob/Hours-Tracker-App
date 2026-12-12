@@ -115,7 +115,7 @@ private fun WeekSwitch(look: StandardLook, isViewingPrevious: Boolean, enabled: 
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))
-            .background(look.primary)
+            .background(look.segTrack ?: look.primary)
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
@@ -134,8 +134,8 @@ private fun WeekSwitch(look: StandardLook, isViewingPrevious: Boolean, enabled: 
                     label,
                     color = when {
                         selected -> look.onSegSelected
-                        enabled -> look.onPrimary
-                        else -> look.onPrimary.copy(alpha = 0.55f)
+                        enabled -> look.onSegTrack ?: look.onPrimary
+                        else -> (look.onSegTrack ?: look.onPrimary).copy(alpha = 0.55f)
                     },
                     fontSize = 14.sp,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
