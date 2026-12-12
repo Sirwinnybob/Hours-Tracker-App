@@ -1,14 +1,20 @@
 package com.example.timecard.ui.profile
 
 import android.app.Application
+import androidx.lifecycle.viewModelScope
 import com.example.timecard.data.repository.FileRepository
 import java.lang.reflect.Proxy
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -28,6 +34,9 @@ import org.junit.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModelTest {
+    private val viewModels = mutableListOf<ProfileViewModel>()
+
+    private fun createViewModel() = ProfileViewModel(Application()).also { viewModels += it }
 
     @Before
     fun setUp() {
@@ -40,12 +49,20 @@ class ProfileViewModelTest {
 
     @After
     fun tearDown() {
-        Dispatchers.resetMain()
+        try {
+            runBlocking {
+                withTimeout(5_000) {
+                    viewModels.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() }
+                }
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
     }
 
     @Test
     fun `initialize updates displayName even when identity guard early-returns`() {
-        val viewModel = ProfileViewModel(Application())
+        val viewModel = createViewModel()
 
         // Same id, same repo instance (null == null) on both calls -> the identity
         // guard fires on the second call. Only the displayName differs, simulating
@@ -58,7 +75,7 @@ class ProfileViewModelTest {
 
     @Test
     fun `initialize still updates displayName on first call (identity changes)`() {
-        val viewModel = ProfileViewModel(Application())
+        val viewModel = createViewModel()
 
         viewModel.initialize(id = "389", displayName = "First Name", repo = null)
 
@@ -66,43 +83,69 @@ class ProfileViewModelTest {
         assertEquals("389", viewModel.employeeName)
     }
 
-    /** Records releaseLock calls; every other FileRepository call returns a benign default. */
-    private fun recordingRepo(releases: MutableList<List<Any?>>): FileRepository =
-        Proxy.newProxyInstance(
+    private data class LockCall(val operation: String, val args: List<Any?>)
+
+    private class RecordingRepository {
+        private val lockCalls = Channel<LockCall>(Channel.UNLIMITED)
+
+        val repository = Proxy.newProxyInstance(
             FileRepository::class.java.classLoader,
             arrayOf(FileRepository::class.java)
         ) { _, method, args ->
-            if (method.name == "releaseLock") releases.add(args.toList())
-            when (method.returnType) {
-                java.lang.Boolean.TYPE -> true
-                Void.TYPE -> null
-                else -> null
+            when (method.name) {
+                "acquireLock" -> {
+                    lockCalls.trySend(LockCall(method.name, args.toList())).getOrThrow()
+                    true
+                }
+                "releaseLock" -> {
+                    lockCalls.trySend(LockCall(method.name, args.toList())).getOrThrow()
+                    null
+                }
+                "employeeFileExists" -> false
+                else -> if (method.returnType == java.lang.Boolean.TYPE) false else null
             }
         } as FileRepository
 
-    @Test
-    fun `closing while logged in releases the profile lock`() {
-        val releases = mutableListOf<List<Any?>>()
-        val viewModel = ProfileViewModel(Application())
-        viewModel.initialize(id = "389", displayName = "Name", repo = recordingRepo(releases))
-        releases.clear() // initialize() releases/acquires its own lock while loading
+        suspend fun expectLockCall(operation: String, deviceId: String) {
+            val call = withTimeout(5_000) { lockCalls.receive() }
+            assertEquals(LockCall(operation, listOf("389", "profile", deviceId)), call)
+        }
 
-        runBlocking { viewModel.releaseLockOnExit()?.join() }
+        fun assertNoMoreLockCalls() {
+            assertNull(lockCalls.tryReceive().getOrNull())
+        }
+    }
 
-        assertEquals(1, releases.size)
-        assertEquals("389", releases[0][0])
-        assertEquals("profile", releases[0][1])
+    private suspend fun ProfileViewModel.signInWith(repo: RecordingRepository) {
+        initialize(id = "389", displayName = "Name", repo = repo.repository)
+        repo.expectLockCall("releaseLock", deviceId)
+        repo.expectLockCall("acquireLock", deviceId)
     }
 
     @Test
-    fun `closing after logout does not release a lock again`() {
-        val releases = mutableListOf<List<Any?>>()
-        val viewModel = ProfileViewModel(Application())
-        viewModel.initialize(id = "389", displayName = "Name", repo = recordingRepo(releases))
+    fun `closing while logged in releases the profile lock`() = runBlocking<Unit> {
+        val repo = RecordingRepository()
+        val viewModel = createViewModel()
+        viewModel.signInWith(repo)
+
+        // The lifecycle cancels viewModelScope before calling onCleared().
+        viewModel.viewModelScope.cancel()
+        val release = requireNotNull(viewModel.releaseLockOnExit())
+        withTimeout(5_000) { release.join() }
+
+        repo.expectLockCall("releaseLock", viewModel.deviceId)
+        repo.assertNoMoreLockCalls()
+    }
+
+    @Test
+    fun `closing after logout does not release a lock again`() = runBlocking<Unit> {
+        val repo = RecordingRepository()
+        val viewModel = createViewModel()
+        viewModel.signInWith(repo)
         viewModel.logout()
-        releases.clear()
+        repo.expectLockCall("releaseLock", viewModel.deviceId)
 
         assertNull(viewModel.releaseLockOnExit())
-        assertEquals(0, releases.size)
+        repo.assertNoMoreLockCalls()
     }
 }
