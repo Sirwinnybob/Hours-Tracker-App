@@ -13,6 +13,16 @@ class JobPickerSelectionTest {
     }
 
     @Test
+    fun `delivery mode tags legacy phases and year jobs and preserves existing tags`() {
+        assertEquals(JobPick.Entry("365aD"), resolveJobPick("365a", delivery = true, emptyMap()))
+        assertEquals(JobPick.Entry("123-27D"), resolveJobPick("123-27", delivery = true, emptyMap()))
+        assertEquals(JobPick.Entry("123d-27D"), resolveJobPick("123d-27", delivery = true, emptyMap()))
+        assertEquals(JobPick.Entry("123A-27D"), resolveJobPick("123A-27D", delivery = true, emptyMap()))
+        assertEquals(JobPick.ExistingRow(3), resolveJobPick("123a-27", delivery = true, mapOf("123A-27D" to 3)))
+        assertEquals(JobPick.Entry("123a-28D"), resolveJobPick("123a-28", delivery = true, mapOf("123A-27D" to 3)))
+    }
+
+    @Test
     fun `delivery and regular work on the same job can use separate rows`() {
         assertEquals(JobPick.Entry("725D"), resolveJobPick("725", delivery = true, mapOf("725" to 2)))
         assertEquals(JobPick.ExistingRow(3), resolveJobPick("725", delivery = true, mapOf("725D" to 3)))

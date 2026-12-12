@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -55,6 +56,7 @@ import androidx.compose.ui.window.PopupProperties
 import com.example.timecard.domain.ActiveJob
 import com.example.timecard.domain.ActiveJobs
 import com.example.timecard.domain.JobValidator
+import com.example.timecard.ui.timesheet.JobYearShortcutButtons
 import com.example.timecard.ui.theme.rememberRetroMotion
 import com.example.timecard.ui.timesheet.standard.JobPick
 import com.example.timecard.ui.timesheet.standard.resolveJobPick
@@ -85,7 +87,7 @@ internal fun XlAutoComplete(
     val matches = ActiveJobs.search(trimmed, activeJobs)
     val showTyped = trimmed.isNotEmpty() && !ActiveJobs.isExactNumber(trimmed, activeJobs)
     val choose: (String) -> Unit = { onPick(resolveJobPick(it, delivery, jobsOnCard)) }
-    val numbered = bare.isNotEmpty() && bare.all { it in '0'..'9' }
+    val numbered = JobValidator.isJobNumber(bare)
 
     val motion = rememberRetroMotion()
     val phase by rememberInfiniteTransition(label = "ants").animateFloat(
@@ -96,44 +98,53 @@ internal fun XlAutoComplete(
     Popup(popupPositionProvider = com.example.timecard.ui.common.rememberImeAwarePopupPosition(overlayAnchor = true), onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
         Column(Modifier.width(360.dp)) {
             // In-cell edit with the marching-ants border
-            Box(
-                Modifier.width(XL_JOB_W).height(XL_ROW_H).background(Xl.White)
-                    .drawWithContent {
-                        drawContent()
-                        val s = 2.dp.toPx()
-                        drawRect(
-                            Xl.Black, topLeft = Offset(s / 2, s / 2),
-                            size = androidx.compose.ui.geometry.Size(size.width - s, size.height - s),
-                            style = Stroke(s, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), phase))
-                        )
-                    }
-                    .padding(horizontal = 6.dp),
-                contentAlignment = Alignment.CenterStart
+            Row(
+                modifier = Modifier.fillMaxWidth().background(Xl.Face),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                BasicTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    singleLine = true,
-                    textStyle = xlText(15.sp),
-                    cursorBrush = SolidColor(Xl.Black),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = {
-                        when {
-                            ActiveJobs.isExactNumber(trimmed, activeJobs) -> choose(trimmed)
-                            matches.size == 1 -> choose(matches.first().number)
-                            trimmed.isNotEmpty() -> choose(trimmed)
-                            else -> onDismiss()
+                Box(
+                    Modifier.width(XL_JOB_W).height(XL_ROW_H).background(Xl.White)
+                        .drawWithContent {
+                            drawContent()
+                            val s = 2.dp.toPx()
+                            drawRect(
+                                Xl.Black, topLeft = Offset(s / 2, s / 2),
+                                size = androidx.compose.ui.geometry.Size(size.width - s, size.height - s),
+                                style = Stroke(s, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), phase))
+                            )
                         }
-                    }),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Job number or name" }
-                )
+                        .padding(horizontal = 6.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    BasicTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        singleLine = true,
+                        textStyle = xlText(15.sp),
+                        cursorBrush = SolidColor(Xl.Black),
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = {
+                            when {
+                                ActiveJobs.isExactNumber(trimmed, activeJobs) -> choose(trimmed)
+                                matches.size == 1 -> choose(matches.first().number)
+                                trimmed.isNotEmpty() -> choose(trimmed)
+                                else -> onDismiss()
+                            }
+                        }),
+                        modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Job number or name" }
+                    )
+                }
+                JobYearShortcutButtons(query, { query = it }) { suffix, enabled, applySuffix ->
+                    XlButton(suffix, false, Modifier.width(48.dp), height = 48.dp, enabled = enabled, onClick = applySuffix)
+                }
             }
             // Drop-down list box
             Column(
                 Modifier.fillMaxWidth().shadow(4.dp).background(Xl.White).border(1.dp, Xl.Black)
             ) {
                 matches.forEachIndexed { i, job ->
-                    val onCard = jobsOnCard.containsKey(job.number.uppercase())
+                    val onCard = resolveJobPick(job.number, delivery, jobsOnCard) is JobPick.ExistingRow
                     val first = i == 0
                     Row(
                         Modifier.fillMaxWidth().height(34.dp).background(if (first) Xl.Navy else Xl.White)
@@ -142,8 +153,8 @@ internal fun XlAutoComplete(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         val fg = if (first) Xl.White else Xl.Black
-                        Text(job.number, style = xlText(15.sp, fg, FontWeight.Bold), modifier = Modifier.width(52.dp))
-                        Text(job.name + if (onCard) "  (on card)" else "", style = xlText(15.sp, fg), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(job.number, style = xlText(15.sp, fg, FontWeight.Bold), modifier = Modifier.widthIn(min = 52.dp), maxLines = 1)
+                        Text(job.name + if (onCard) "  (on card)" else "", style = xlText(15.sp, fg), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     }
                 }
                 if (showTyped) {
@@ -187,10 +198,17 @@ internal fun XlAutoComplete(
 
 /** Small Win95 push button (sunken when [pressed]). */
 @Composable
-internal fun XlButton(label: String, pressed: Boolean, modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = 32.dp, onClick: () -> Unit) {
+internal fun XlButton(
+    label: String,
+    pressed: Boolean,
+    modifier: Modifier = Modifier,
+    height: androidx.compose.ui.unit.Dp = 32.dp,
+    enabled: Boolean = true,
+    onClick: () -> Unit
+) {
     Box(
         modifier.height(height).background(Xl.Face).xlBevel(inset = pressed)
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick).padding(horizontal = 10.dp),
+            .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center
-    ) { Text(label, style = xlText(14.sp)) }
+    ) { Text(label, style = xlText(14.sp, if (enabled) Xl.Black else Xl.Shadow), maxLines = 1) }
 }

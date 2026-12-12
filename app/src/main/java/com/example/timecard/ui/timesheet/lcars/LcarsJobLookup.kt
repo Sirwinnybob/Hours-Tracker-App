@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -50,6 +51,7 @@ import androidx.compose.ui.window.PopupProperties
 import com.example.timecard.domain.ActiveJob
 import com.example.timecard.domain.ActiveJobs
 import com.example.timecard.domain.JobValidator
+import com.example.timecard.ui.timesheet.JobYearShortcutButtons
 import com.example.timecard.ui.timesheet.standard.JobPick
 import com.example.timecard.ui.timesheet.standard.resolveJobPick
 
@@ -79,7 +81,7 @@ internal fun LcarsJobLookup(
     val matches = ActiveJobs.search(trimmed, activeJobs)
     val showTyped = trimmed.isNotEmpty() && !ActiveJobs.isExactNumber(trimmed, activeJobs)
     val choose: (String) -> Unit = { onPick(resolveJobPick(it, delivery, jobsOnCard)) }
-    val numbered = bare.isNotEmpty() && bare.all { it in '0'..'9' }
+    val numbered = JobValidator.isJobNumber(bare)
 
     // Under the pill, but moved above the keyboard when it would cover the lookup (ADD JOB on a low row).
     Popup(popupPositionProvider = com.example.timecard.ui.common.rememberImeAwarePopupPosition(), onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
@@ -111,20 +113,27 @@ internal fun LcarsJobLookup(
                         modifier = Modifier.fillMaxWidth().focusRequester(focus).semantics { contentDescription = "Job number or name" }
                     )
                 }
+                JobYearShortcutButtons(query, { query = it }) { suffix, enabled, applySuffix ->
+                    LcarsPill(suffix, LcarsClassic.Bluey, applySuffix, Modifier.width(54.dp), height = 48.dp, enabled = enabled)
+                }
             }
             Box(Modifier.fillMaxWidth().height(2.dp).background(LcarsClassic.Bluey))
             matches.forEachIndexed { i, job ->
-                val onCard = jobsOnCard.containsKey(job.number.uppercase())
+                val onCard = resolveJobPick(job.number, delivery, jobsOnCard) is JobPick.ExistingRow
                 val enter = rememberEntrance(true, i * 60, durationMs = 180)
-                Box(
+                Row(
                     Modifier.fillMaxWidth().height(50.dp).graphicsLayer { alpha = enter; translationX = (1f - enter) * 30f }
                         .clip(RoundedCornerShape(50)).background(if (i % 2 == 0) LcarsClassic.Butter else LcarsClassic.Violet)
                         .clickable(role = Role.Button) { choose(job.number) }
+                        .padding(horizontal = 20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(job.number, style = lcarsText(22.sp, Color.Black, FontWeight.Bold), modifier = Modifier.align(Alignment.CenterStart).padding(start = 20.dp))
+                    Text(job.number, style = lcarsText(22.sp, Color.Black, FontWeight.Bold), maxLines = 1)
                     Text(
                         (job.name + if (onCard) " · ON CARD" else "").uppercase(), style = lcarsText(13.sp, Color.Black), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 7.dp, start = 90.dp)
+                        textAlign = TextAlign.End,
+                        modifier = Modifier.weight(1f).align(Alignment.Bottom).padding(bottom = 7.dp)
                     )
                 }
             }

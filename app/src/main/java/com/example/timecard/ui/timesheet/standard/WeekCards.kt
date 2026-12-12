@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -121,11 +121,11 @@ internal fun WeekSplitCard(look: StandardLook, shares: List<JobShare>, onStats: 
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(share.job, color = look.text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.width(64.dp))
+                Text(share.job, color = look.text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, modifier = Modifier.widthIn(min = 64.dp))
                 Text(
                     share.name ?: "",
                     color = look.text2, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(250.dp)
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1.5f)
                 )
                 ProgressBar((share.hours / total).toFloat(), SolidColor(look.primary), look.soft, Modifier.weight(1f), height = 10.dp)
                 Text("${formatHours(share.hours)} h", style = monoStyle(15, look.text), modifier = Modifier.padding(start = 4.dp))

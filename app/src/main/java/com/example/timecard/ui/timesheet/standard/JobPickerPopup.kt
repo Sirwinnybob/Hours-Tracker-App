@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -50,6 +51,7 @@ import androidx.compose.ui.window.PopupProperties
 import com.example.timecard.domain.ActiveJob
 import com.example.timecard.domain.ActiveJobs
 import com.example.timecard.domain.JobValidator
+import com.example.timecard.ui.timesheet.JobYearShortcutButtons
 
 /** What the operator chose in the job picker. */
 sealed interface JobPick {
@@ -60,13 +62,14 @@ sealed interface JobPick {
 }
 
 internal fun resolveJobPick(entry: String, delivery: Boolean, jobsOnCard: Map<String, Int>): JobPick {
-    val job = if (delivery && isNumberedJob(entry)) "${entry}D" else entry
+    val job = if (delivery && JobValidator.isJobNumber(entry) && !JobValidator.isDeliveryJob(entry)) {
+        "${entry.trim()}D"
+    } else {
+        entry
+    }
     val existing = jobsOnCard[job.uppercase()]
     return if (existing == null) JobPick.Entry(job) else JobPick.ExistingRow(existing)
 }
-
-private fun isNumberedJob(entry: String): Boolean =
-    entry.isNotEmpty() && entry.all { it in '0'..'9' }
 
 /**
  * Small popup that opens under a row's job cell. One field: a number matches active Ready Jobs by
@@ -129,7 +132,9 @@ internal fun JobPickerPopup(
             ) {
                 Icon(HoursIcons.Search, null, tint = look.text2, modifier = Modifier.size(20.dp))
                 Box(Modifier.weight(1f)) {
-                    if (query.isEmpty()) Text("Job number or name", color = look.empty, fontSize = 17.sp)
+                    if (query.isEmpty()) {
+                        Text("Job number or name", color = look.empty, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     BasicTextField(
                         value = query,
                         onValueChange = { query = it },
@@ -161,6 +166,21 @@ internal fun JobPickerPopup(
                         contentAlignment = Alignment.Center
                     ) { Icon(HoursIcons.Close, "Clear", tint = look.text2, modifier = Modifier.size(16.dp)) }
                 }
+                JobYearShortcutButtons(query, { query = it }) { suffix, enabled, applySuffix ->
+                    Box(
+                        modifier = Modifier.size(48.dp)
+                            .clip(PillShape)
+                            .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Use job year $suffix", onClick = applySuffix),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            Modifier.clip(PillShape).background(look.head).padding(horizontal = 8.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(suffix, color = if (enabled) look.primary else look.text2, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
+                    }
+                }
             }
 
             FlowRow(
@@ -170,7 +190,7 @@ internal fun JobPickerPopup(
             ) {
                 TagChip(look, "SHOP", currentJob.equals("SHOP", true)) { choose("SHOP") }
                 TagChip(look, "Delivery", delivery, HoursIcons.Delivery) {
-                    if (trimmed == bare && isNumberedJob(bare)) {
+                    if (trimmed == bare && JobValidator.isJobNumber(bare)) {
                         onPick(resolveJobPick(bare, !delivery, jobsOnCard))
                     } else {
                         delivery = !delivery
@@ -194,7 +214,7 @@ internal fun JobPickerPopup(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(job.number, color = look.text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.width(56.dp), maxLines = 1)
+                    Text(job.number, color = look.text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.widthIn(min = 56.dp), maxLines = 1)
                     Text(job.name, color = look.text2, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     if (onCard) Text("on card", color = look.doneText, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }

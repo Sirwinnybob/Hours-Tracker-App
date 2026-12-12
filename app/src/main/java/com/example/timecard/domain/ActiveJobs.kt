@@ -1,6 +1,6 @@
 package com.example.timecard.domain
 
-/** A job on the floor: one `NNN - NAME` folder in the Ready Jobs root. */
+/** A job on the floor: one numbered folder in the Ready Jobs root. */
 data class ActiveJob(val number: String, val name: String)
 
 /**
@@ -9,7 +9,7 @@ data class ActiveJob(val number: String, val name: String)
  */
 object ActiveJobs {
 
-    private val FOLDER = Regex("^\\s*([0-9]+[A-Za-z]?)\\s+-\\s+(.+?)\\s*$")
+    private val FOLDER = Regex("^\\s*(${JobValidator.JOB_NUMBER_PATTERN})\\s+-\\s+(.+?)\\s*$")
 
     /** `"725 - WIECHERT 34 CHURCHVIEW"` → ActiveJob("725", "WIECHERT 34 CHURCHVIEW"); anything else → null. */
     fun parseFolderName(folderName: String): ActiveJob? {

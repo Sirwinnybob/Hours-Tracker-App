@@ -350,7 +350,7 @@ class TimesheetViewModel(application: Application) : AndroidViewModel(applicatio
             if (rowIndex >= state.jobs.size) return@updateState state
             val job = state.jobs[rowIndex]
             val newJob = if (JobValidator.isDeliveryJob(job)) {
-                job.trimEnd('D', 'd')   // remove D suffix
+                job.trim().dropLast(1)   // remove D suffix
             } else if (job.isNotBlank()) {
                 job.trimEnd('D', 'd') + "D"   // add D suffix
             } else {

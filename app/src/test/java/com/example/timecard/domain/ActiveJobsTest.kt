@@ -58,4 +58,31 @@ class ActiveJobsTest {
         assertNull(ActiveJobs.find("SHOP", jobs))
         assertNull(ActiveJobs.find("684", jobs))
     }
+
+    @Test
+    fun `year and phase stay part of the job number from folder to timesheet`() {
+        val yearJobs = ActiveJobs.fromFolderNames(
+            listOf(
+                "123-27 - MAIN JOB - KITCHEN",
+                "123a-27 - PHASE A",
+                "123d-27 - PHASE D",
+                "123-28 - NEXT YEAR",
+                "123 - LEGACY",
+                "123-7 - MALFORMED",
+                "123-27A - PHASE IN WRONG POSITION"
+            )
+        )
+
+        assertEquals(
+            setOf("123", "123-27", "123a-27", "123d-27", "123-28"),
+            yearJobs.map { it.number }.toSet()
+        )
+        assertEquals(listOf("123-27"), ActiveJobs.search("123-27", yearJobs).map { it.number })
+        assertTrue(ActiveJobs.isExactNumber("123A-27", yearJobs))
+        assertEquals("MAIN JOB - KITCHEN", ActiveJobs.find("123-27D", yearJobs)?.name)
+        assertEquals("PHASE A", ActiveJobs.find("123A-27", yearJobs)?.name)
+        assertEquals("PHASE D", ActiveJobs.find("123D-27D", yearJobs)?.name)
+        assertEquals("NEXT YEAR", ActiveJobs.find("123-28", yearJobs)?.name)
+        assertEquals("LEGACY", ActiveJobs.find("123", yearJobs)?.name)
+    }
 }
