@@ -6,6 +6,8 @@ import com.example.timecard.data.model.TimecardRow
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 
 class GamificationCheatTest {
 
@@ -162,23 +164,28 @@ class GamificationCheatTest {
 
         val tcPrevious = createTimecard(previousWeek, listOf(createRow("Job A", "9.0", "9.0", "9.0", "9.0", "4.0")))
 
-        // Pre-populate coinLog for the backfilled days so `computeStreaks` detects it as backfilled
-        val tempCoinLog = result2.profile.coinLog.toMutableMap()
-        val weekParts = previousWeek.split("-")
-        for (i in 0..4) {
-            val cal = java.util.Calendar.getInstance()
-            cal.set(weekParts[0].toInt(), weekParts[1].toInt() - 1, weekParts[2].toInt())
-            cal.add(java.util.Calendar.DAY_OF_MONTH, i)
-            val dayDateStr = String.format(java.util.Locale.US, "%04d-%02d-%02d", cal.get(java.util.Calendar.YEAR), cal.get(java.util.Calendar.MONTH) + 1, cal.get(java.util.Calendar.DAY_OF_MONTH))
-            tempCoinLog[dayDateStr] = com.example.timecard.data.model.CoinLogEntry(savedAt = java.time.Instant.now().toString(), hoursLogged = 9.0, paidHours = 9.0)
+        // Current-week hours represent on-time saves. The missed week was filled in this week.
+        val coinLog = result2.profile.coinLog.toMutableMap()
+        val currentMonday = LocalDate.parse(currentWeek)
+        val previousMonday = LocalDate.parse(previousWeek)
+        val zone = ZoneId.systemDefault()
+        val lateSave = currentMonday.atStartOfDay(zone).toInstant().toString()
+        for (offset in 0L..4L) {
+            val onTimeDate = currentMonday.plusDays(offset)
+            val onTimeKey = onTimeDate.toString()
+            val onTimeEntry = coinLog.getValue(onTimeKey).copy(
+                savedAt = onTimeDate.atStartOfDay(zone).toInstant().toString()
+            )
+            coinLog[onTimeKey] = onTimeEntry
+            coinLog[previousMonday.plusDays(offset).toString()] = onTimeEntry.copy(savedAt = lateSave)
         }
-        val profileWithPreBackfilledLog = result2.profile.copy(coinLog = tempCoinLog)
+        val profileWithPreBackfilledLog = result2.profile.copy(coinLog = coinLog)
         val result3 = GamificationEngine.processTimecardSave(
             current = profileWithPreBackfilledLog, weekData = tcPrevious, monthWeeks = listOf(tc2WeeksAgo, tcPrevious, tcCurrent), recentWeeks = listOf(tcCurrent, tcPrevious, tc2WeeksAgo), employeeName = "Test Player",
             isMonday = true, isBefore930 = true
         )
 
-        assertEquals("Streak should remain broken (low) despite backfilling the missed week", 1, result3.profile.streaks.currentDaily)
+        assertEquals("Backfilling must not extend the streak beyond the current week", expectedStreakAfterMiss, result3.profile.streaks.currentDaily)
     }
 
     // --- 3. Badge Unlocking Cheats ---
