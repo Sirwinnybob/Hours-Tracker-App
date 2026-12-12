@@ -798,8 +798,9 @@ fun TimesheetScreen(
                 // Christmas themes (ui/theme/ChristmasTheme.kt): a scene behind the cards, a trim under the
                 // header and snow. The snow sleeps 45 s after the last touch (see ChristmasChrome.kt).
                 val christmas = look.christmas
-                val christmasMotion = remember { com.example.timecard.ui.timesheet.standard.ChristmasMotion() }
-                val christmasClock = com.example.timecard.ui.timesheet.standard.rememberChristmasClock(christmasMotion, kkcAnimDisabled, enabled = christmas != null)
+                val surfaceSnow = com.example.timecard.ui.theme.LocalChristmasSnowClock.current
+                val christmasMotion = surfaceSnow?.motion ?: remember { com.example.timecard.ui.timesheet.standard.ChristmasMotion() }
+                val christmasClock = surfaceSnow?.seconds ?: com.example.timecard.ui.timesheet.standard.rememberChristmasClock(christmasMotion, kkcAnimDisabled, enabled = christmas != null)
                 // Extras (ChristmasExtras.kt): snow burst when a day's hours are met, shake to snow, ring the tree.
                 val christmasFx = com.example.timecard.ui.timesheet.standard.rememberChristmasEffects(christmasMotion, kkcAnimDisabled)
                 val christmasMovesOk = com.example.timecard.ui.theme.rememberRetroMotion() && !kkcAnimDisabled
@@ -908,7 +909,6 @@ fun TimesheetScreen(
                     } }
                 }
                     if (christmas != null) {
-                        com.example.timecard.ui.timesheet.standard.ChristmasFrontSnow(christmas, christmasClock)
                         com.example.timecard.ui.timesheet.standard.ChristmasEffectsLayer(christmas, christmasFx)
                     }
                 }

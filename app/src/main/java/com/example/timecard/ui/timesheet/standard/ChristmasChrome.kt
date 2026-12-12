@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.PaintingStyle
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -72,8 +73,8 @@ import com.example.timecard.ui.theme.SweaterInk
 import com.example.timecard.ui.theme.SweaterRed
 import com.example.timecard.ui.theme.SweaterRedDark
 import com.example.timecard.ui.theme.rememberRetroMotion
+import com.example.timecard.ui.theme.christmasSnowSurface
 import com.example.timecard.ui.theme.knitBrush
-import com.example.timecard.ui.theme.snowCapPath
 import com.example.timecard.ui.theme.starPath
 import java.time.LocalDate
 import kotlin.math.PI
@@ -134,7 +135,7 @@ internal fun rememberChristmasClock(motion: ChristmasMotion, kkcAnimDisabled: Bo
 
 // ── Cards ───────────────────────────────────────────────────────────────────────────────────────
 
-private val SweaterCardShape = RoundedCornerShape(6.dp)
+internal val SweaterCardShape = RoundedCornerShape(6.dp)
 
 /** Card background and decoration for a Christmas look (replaces SectionCard's plain white card). */
 internal fun Modifier.christmasCard(look: StandardLook, skin: ChristmasSkin): Modifier = when (skin) {
@@ -143,15 +144,6 @@ internal fun Modifier.christmasCard(look: StandardLook, skin: ChristmasSkin): Mo
         .clip(CardShape)
         .background(look.surface)
         .border(1.dp, look.border, CardShape)
-        .drawWithCache {
-            val depth = 10.dp.toPx()
-            val cap = snowCapPath(size.width, depth)
-            val brush = Brush.verticalGradient(listOf(Color.White, Color(0xFFDCEBFF)), 0f, depth)
-            onDrawWithContent {
-                drawContent()
-                drawPath(cap, brush)
-            }
-        }
     ChristmasSkin.Sweater -> this
         .shadow(3.dp, SweaterCardShape, ambientColor = look.shadow, spotColor = look.shadow)
         .clip(SweaterCardShape)
@@ -206,7 +198,7 @@ private class Star(val x: Float, val y: Float, val r: Float, val phase: Float)
 /** Full-screen scene drawn behind the header and cards, with the far snow. */
 @Composable
 internal fun ChristmasBackdrop(skin: ChristmasSkin, clock: State<Float>, modifier: Modifier = Modifier) {
-    val back = remember(skin) { SnowField(if (skin == ChristmasSkin.SilentNight) 70 else 60, seed = 8) }
+    val back = remember(skin) { SnowField(if (skin == ChristmasSkin.SilentNight) 91 else 78, seed = 8) }
     val lastT = remember { FloatArray(1) }
     val stars = remember {
         val r = Random(3)
@@ -250,10 +242,10 @@ internal fun ChristmasBackdrop(skin: ChristmasSkin, clock: State<Float>, modifie
     )
 }
 
-/** A few near flakes drawn over the cards. */
+/** One foreground snow field fills the window behind the floating navigation. */
 @Composable
 internal fun ChristmasFrontSnow(skin: ChristmasSkin, clock: State<Float>, modifier: Modifier = Modifier) {
-    val front = remember(skin) { SnowField(12, seed = 31) }
+    val front = remember(skin) { SnowField(31, seed = 31) }
     val lastT = remember { FloatArray(1) }
     Canvas(modifier.fillMaxSize().graphicsLayer {}) {
         val t = clock.value
@@ -344,6 +336,7 @@ internal fun ChristmasHeaderTrim(look: StandardLook, skin: ChristmasSkin, clock:
             Modifier
                 .fillMaxWidth()
                 .height(62.dp)
+                .christmasSnowSurface(skin, RectangleShape)
                 .background(look.header)
         ) {
             Row(
@@ -373,7 +366,7 @@ internal fun ChristmasHeaderTrim(look: StandardLook, skin: ChristmasSkin, clock:
             }
             SleighFlyover(skin, clock, Modifier.matchParentSize())
         }
-        ChristmasSkin.Sweater -> Column(Modifier.fillMaxWidth()) {
+        ChristmasSkin.Sweater -> Column(Modifier.fillMaxWidth().christmasSnowSurface(skin, RectangleShape)) {
             Box(
                 Modifier
                     .fillMaxWidth()

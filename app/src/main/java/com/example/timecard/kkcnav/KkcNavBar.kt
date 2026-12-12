@@ -49,6 +49,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.timecard.ui.theme.ChristmasSkin
+import com.example.timecard.ui.theme.christmasSnowSurface
 import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
@@ -70,6 +72,7 @@ internal fun KkcNavBar(
     payload: KkcNavBarPayload,
     style: KkcNavBarStyle,
     hazeState: HazeState?,
+    christmasSkin: ChristmasSkin?,
     onNavigate: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -104,6 +107,7 @@ internal fun KkcNavBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
+                .christmasSnowSurface(christmasSkin, barShape)
                 .shadow(if (payload.shadowsDisabled) 0.dp else 3.dp, barShape, clip = false)
                 .clip(barShape)
                 .then(hazeModifier)

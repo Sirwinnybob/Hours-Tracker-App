@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.timecard.ui.theme.ChristmasSkin
+import com.example.timecard.ui.theme.christmasSnowSurface
+import com.example.timecard.ui.theme.wakeChristmasSnow
 
 /**
  * KKC-style popup for the standard theme: 20dp sheet on the tinted canvas color, white title bar
@@ -53,7 +55,7 @@ fun StandardDialog(
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         StandardText(look) {
             Box(
-                modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 28.dp),
+                modifier = Modifier.fillMaxSize().wakeChristmasSnow().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 28.dp),
                 contentAlignment = Alignment.Center
             ) {
                 val shape = RoundedCornerShape(20.dp)
@@ -63,6 +65,7 @@ fun StandardDialog(
                         .widthIn(max = maxWidth)
                         .fillMaxWidth()
                         .then(if (fullHeight) Modifier.fillMaxSize() else Modifier)
+                        .christmasSnowSurface(christmas, shape)
                         .shadow(16.dp, shape)
                         .clip(shape)
                         .then(if (christmas == null) Modifier.background(look.head) else Modifier)

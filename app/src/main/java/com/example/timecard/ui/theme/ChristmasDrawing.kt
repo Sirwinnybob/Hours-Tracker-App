@@ -1,5 +1,6 @@
 package com.example.timecard.ui.theme
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
@@ -27,27 +28,9 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
-// Shared Christmas drawing: snow caps, knitted texture, stars, and the decoration that the older
+// Shared Christmas drawing: knitted texture, stars, and the decoration that the older
 // popups (stats, leaderboard, challenges, alerts, profile) put on their sheet. The standard layout's
 // cards, scene, snow and header trim are in ui/timesheet/standard/ChristmasChrome.kt.
-
-/** Lumpy snow lying along the top edge of a card. */
-internal fun snowCapPath(width: Float, depth: Float): Path {
-    val p = Path()
-    val bumps = (width / (depth * 3.2f)).toInt().coerceAtLeast(3)
-    val step = width / bumps
-    p.moveTo(0f, 0f)
-    p.lineTo(width, 0f)
-    p.lineTo(width, depth * 0.5f)
-    for (i in bumps downTo 1) {
-        val x0 = i * step
-        val x1 = (i - 1) * step
-        val sag = depth * (0.85f + 0.35f * ((i * 37) % 7) / 6f)
-        p.quadraticTo((x0 + x1) / 2f, sag, x1, depth * (0.4f + 0.2f * ((i * 13) % 5) / 4f))
-    }
-    p.close()
-    return p
-}
 
 /**
  * Knitted texture: one stitch (two slanted loops) baked into a small tile and repeated by the GPU,
@@ -98,19 +81,18 @@ internal fun starPath(c: Offset, outer: Float, inner: Float, points: Int): Path 
 
 /**
  * Christmas decoration for a popup sheet that already has its background: Silent Night gets a few
- * stars, a gold edge and snow on the top edge; the Sweater gets the knit and a stitched green border.
- * Any other theme: unchanged. Nothing here moves, so popups cost no battery.
+ * stars and a gold edge; the Sweater gets the knit and a stitched green border. Both collect snow.
  */
+@Composable
 fun Modifier.christmasSheet(colors: TimecardColors, shape: Shape): Modifier {
     val skin = colors.christmas ?: return this
     return this
+        .wakeChristmasSnow()
+        .christmasSnowSurface(skin, shape)
         .clip(shape)
         .drawWithCache {
             when (skin) {
                 ChristmasSkin.SilentNight -> {
-                    val depth = 10.dp.toPx()
-                    val cap = snowCapPath(size.width, depth)
-                    val capBrush = Brush.verticalGradient(listOf(Color.White, Color(0xFFDCEBFF)), 0f, depth)
                     val r = Random(7)
                     val stars = List(28) { Offset(r.nextFloat() * size.width, r.nextFloat() * size.height) to (0.6f + r.nextFloat()).dp.toPx() }
                     val glow = Brush.verticalGradient(listOf(Color(0x332B3F80), Color.Transparent))
@@ -118,7 +100,6 @@ fun Modifier.christmasSheet(colors: TimecardColors, shape: Shape): Modifier {
                         drawRect(glow)
                         stars.forEach { (o, rad) -> drawCircle(Color.White.copy(alpha = 0.35f), rad, o) }
                         drawContent()
-                        drawPath(cap, capBrush)
                     }
                 }
                 ChristmasSkin.Sweater -> {

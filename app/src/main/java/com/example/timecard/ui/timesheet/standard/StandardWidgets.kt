@@ -25,6 +25,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.TextUnit
 import com.example.timecard.ui.theme.ChristmasSkin
+import com.example.timecard.ui.theme.christmasSnowSurface
 import com.example.timecard.kkcnav.KkcInterFontFamily
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,9 +92,11 @@ internal fun SectionCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val christmas = look.christmas
+    val shape = if (christmas == ChristmasSkin.Sweater) SweaterCardShape else CardShape
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .christmasSnowSurface(christmas, shape)
             .then(
                 if (christmas != null) Modifier.christmasCard(look, christmas)
                 else Modifier.shadow(4.dp, CardShape, ambientColor = look.shadow, spotColor = look.shadow).clip(CardShape).background(look.surface)

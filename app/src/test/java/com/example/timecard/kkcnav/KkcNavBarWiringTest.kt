@@ -43,6 +43,49 @@ class KkcNavBarWiringTest {
     }
 
     @Test
+    fun bothMirroredNavLayoutsPutSnowAboveTheActualRoundedGlass() {
+        val app = read("java/com/example/timecard/TimecardApp.kt")
+        for (composable in listOf("KkcNavBar", "KkcNavRail")) {
+            val call = Regex("$composable\\(\\s*\\r?\\n([\\s\\S]*?)\\)").find(app)?.groups?.get(1)?.value.orEmpty()
+            assertTrue("$composable must receive the equipped Christmas skin", call.contains("christmasSkin = colors.christmas"))
+        }
+
+        val bar = read("java/com/example/timecard/kkcnav/KkcNavBar.kt")
+        val rail = read("java/com/example/timecard/kkcnav/KkcNavRail.kt")
+        for ((source, snow, clip) in listOf(
+            Triple(bar, ".christmasSnowSurface(christmasSkin, barShape)", ".clip(barShape)"),
+            Triple(rail, ".christmasSnowSurface(christmasSkin, shape)", ".kkcRailGlass(")
+        )) {
+            assertTrue("the glass must not clip snow above its rounded top", source.indexOf(snow) in 0 until source.indexOf(clip))
+        }
+    }
+
+    @Test
+    fun animatedSnowIsSharedAcrossChristmasSurfaces() {
+        val base = "java/com/example/timecard"
+        val app = read("$base/TimecardApp.kt")
+        assertTrue(app.contains("ChristmasSnowScope(colors.christmas, kkcNavBar?.animDisabled == true)"))
+        for (surface in listOf(
+            "ui/timesheet/standard/ChristmasChrome.kt",
+            "ui/timesheet/standard/StandardWidgets.kt",
+            "ui/timesheet/standard/StandardDialog.kt",
+            "ui/theme/ChristmasDrawing.kt"
+        )) {
+            assertTrue("$surface should use the shared accumulating snow", read("$base/$surface").contains(".christmasSnowSurface("))
+        }
+    }
+
+    @Test
+    fun foregroundSnowFallsAcrossTheWindowBeforeTheFloatingNavIsDrawn() {
+        val base = "java/com/example/timecard"
+        val app = read("$base/TimecardApp.kt")
+        val snowfall = app.indexOf("ChristmasFrontSnow(")
+        val navbar = app.indexOf("KkcNavBar(")
+        assertTrue("the foreground snowfall belongs to the app window behind the floating navbar", snowfall in 0 until navbar)
+        assertFalse(read("$base/ui/timesheet/TimesheetScreen.kt").contains("ChristmasFrontSnow("))
+    }
+
+    @Test
     fun lcarsUsesTheFrameBandOnTheTimesheetAndAStandaloneBandOnLogin() {
         val app = read("java/com/example/timecard/TimecardApp.kt")
         assertTrue(app.contains("KkcLcarsNavBand("))
