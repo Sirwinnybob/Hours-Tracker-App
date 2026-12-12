@@ -54,7 +54,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.timecard.ui.theme.ChristmasSkin
@@ -209,8 +208,7 @@ internal fun ChristmasBackdrop(skin: ChristmasSkin, clock: State<Float>, modifie
             .fillMaxSize()
             .graphicsLayer {}
             .drawWithCache {
-                val ground = groundPath(size)
-                val houses = if (skin == ChristmasSkin.SilentNight) villagePaths(this, size) else null
+                val village = if (skin == ChristmasSkin.SilentNight) ChristmasVillage(size, 1.dp.toPx()) else null
                 val knit = if (skin == ChristmasSkin.Sweater) knitBrush(this, SweaterRed, Color(0x29000000), 7.dp) else null
                 val sky = Brush.verticalGradient(listOf(Color(0xFF070D26), Color(0xFF14214F), Color(0xFF233670)))
                 onDrawBehind {
@@ -225,12 +223,7 @@ internal fun ChristmasBackdrop(skin: ChristmasSkin, clock: State<Float>, modifie
                                 drawCircle(Color.White.copy(alpha = 0.25f + 0.6f * tw), s.r.dp.toPx(), Offset(s.x * size.width, s.y * size.height))
                             }
                             drawSnow(back, pixel = false, color = Color.White)
-                            drawPath(ground, Brush.verticalGradient(listOf(Color(0xFFE6F0FF), Color(0xFFB9CBEA)), size.height * 0.88f, size.height))
-                            houses?.let { (walls, roofsSnow, windows) ->
-                                drawPath(walls, Color(0xFF0B1330))
-                                drawPath(roofsSnow, Color(0xFFF2F7FF))
-                                drawPath(windows, Color(0xFFFFD77A))
-                            }
+                            village?.draw(this)
                         }
                         ChristmasSkin.Sweater -> {
                             knit?.let { drawRect(it) }
@@ -269,55 +262,6 @@ private fun DrawScope.drawSnow(field: SnowField, pixel: Boolean, color: Color) {
             drawCircle(col, r, c)
         }
     }
-}
-
-/** Rolling snowy hills along the bottom of the screen. */
-private fun groundPath(size: Size): Path {
-    val w = size.width
-    val h = size.height
-    val top = h * 0.9f
-    return Path().apply {
-        moveTo(0f, h)
-        lineTo(0f, top + h * 0.02f)
-        quadraticTo(w * 0.18f, top - h * 0.03f, w * 0.38f, top + h * 0.01f)
-        quadraticTo(w * 0.6f, top + h * 0.05f, w * 0.78f, top - h * 0.01f)
-        quadraticTo(w * 0.9f, top - h * 0.04f, w, top + h * 0.015f)
-        lineTo(w, h)
-        close()
-    }
-}
-
-/** Little Bethlehem: houses with snow on the roofs and lit windows, sitting on the hills. */
-private fun villagePaths(density: Density, size: Size): Triple<Path, Path, Path> {
-    val walls = Path()
-    val snow = Path()
-    val windows = Path()
-    val u = with(density) { 1.dp.toPx() }
-    val baseY = size.height * 0.915f
-    val spots = floatArrayOf(0.08f, 0.15f, 0.27f, 0.55f, 0.66f, 0.84f, 0.92f)
-    val r = Random(11)
-    spots.forEach { fx ->
-        val hw = (14 + r.nextInt(10)) * u
-        val hh = (16 + r.nextInt(14)) * u
-        val x = fx * size.width
-        val y = baseY + r.nextInt(-6, 6) * u
-        walls.addRect(androidx.compose.ui.geometry.Rect(x - hw, y - hh, x + hw, y + 4 * u))
-        walls.moveTo(x - hw - 4 * u, y - hh)
-        walls.lineTo(x, y - hh - hw * 0.8f)
-        walls.lineTo(x + hw + 4 * u, y - hh)
-        walls.close()
-        snow.moveTo(x - hw - 4 * u, y - hh)
-        snow.lineTo(x, y - hh - hw * 0.8f)
-        snow.lineTo(x + hw + 4 * u, y - hh)
-        snow.lineTo(x + hw + 1 * u, y - hh + 2 * u)
-        snow.lineTo(x, y - hh - hw * 0.8f + 4 * u)
-        snow.lineTo(x - hw - 1 * u, y - hh + 2 * u)
-        snow.close()
-        val ws = 5 * u
-        windows.addRect(androidx.compose.ui.geometry.Rect(x - hw * 0.55f, y - hh * 0.6f, x - hw * 0.55f + ws, y - hh * 0.6f + ws))
-        windows.addRect(androidx.compose.ui.geometry.Rect(x + hw * 0.55f - ws, y - hh * 0.6f, x + hw * 0.55f, y - hh * 0.6f + ws))
-    }
-    return Triple(walls, snow, windows)
 }
 
 // ── Header trim ─────────────────────────────────────────────────────────────────────────────────
