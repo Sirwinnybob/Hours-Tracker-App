@@ -48,7 +48,7 @@ class KkcNavBarStyleTest {
 
     @Test
     fun equippedHoursTrackerThemeUsesHoursTrackerColors() {
-        listOf("orange", "purple", "teal", "gold", "red", "hacker", "sunset", "midnight", "ocean", "starwars", "silentnight", "sweater").forEach {
+        listOf("orange", "purple", "teal", "gold", "red", "hacker", "sunset", "midnight", "ocean", "starwars", "silentnight", "sweater", "oregonrain").forEach {
             assertEquals(it, KkcNavBarSource.HoursTrackerTheme, kkcNavBarSource(it))
         }
     }

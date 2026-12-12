@@ -819,11 +819,17 @@ fun TimesheetScreen(
                                         christmasMotion.touch()
                                     }
                                 }
-                            } else Modifier.background(look.background)
+                            } else if (look.rain != null) Modifier // Oregon Rain: the backdrop below paints it
+                            else Modifier.background(look.background)
                         )
                 ) {
                     if (christmas != null) {
                         com.example.timecard.ui.timesheet.standard.ChristmasBackdrop(christmas, christmasClock)
+                    }
+                    // Oregon Rain (ui/theme/OregonRainTheme.kt): misty firs that the glass cards blur, and the
+                    // far rain. The water on the cards is drawn over the window by TimecardApp (RainFrontWater).
+                    if (look.rain != null) {
+                        com.example.timecard.ui.timesheet.standard.OregonRainBackdrop()
                     }
                 Box(
                     modifier = Modifier
@@ -872,6 +878,9 @@ fun TimesheetScreen(
                         )
                         if (christmas != null) {
                             com.example.timecard.ui.timesheet.standard.ChristmasHeaderTrim(look, christmas, christmasClock)
+                        }
+                        if (look.rain != null) {
+                            com.example.timecard.ui.timesheet.standard.OregonRainHeaderTrim()
                         }
                         if (uiState.isLockedByAnotherUser) {
                             StandardLockedNotice(look, Modifier.weight(1f))

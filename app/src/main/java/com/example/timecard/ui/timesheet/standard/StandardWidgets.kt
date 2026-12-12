@@ -99,6 +99,8 @@ internal fun SectionCard(
             .christmasSnowSurface(christmas, shape)
             .then(
                 if (christmas != null) Modifier.christmasCard(look, christmas)
+                // Oregon Rain: wet glass over the misty scene; a ledge for the water (OregonRainChrome.kt).
+                else if (look.rain != null) Modifier.rainGlassCard(look)
                 else Modifier.shadow(4.dp, CardShape, ambientColor = look.shadow, spotColor = look.shadow).clip(CardShape).background(look.surface)
             )
             .padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = if (christmas != null) christmasCardTopPadding(christmas) else 16.dp),
@@ -116,7 +118,18 @@ internal fun SectionTitle(
     trailing: @Composable RowScope.() -> Unit = {}
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (look.christmas != null) {
+        if (look.rain != null) {
+            // Oregon Rain: quiet spaced capitals in Outfit.
+            Text(
+                title.uppercase(),
+                color = look.title ?: look.text,
+                fontFamily = look.titleFont,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 2.2.sp,
+                maxLines = 1
+            )
+        } else if (look.christmas != null) {
             // Christmas themes: capitals in the theme's title font (Cinzel / Silkscreen), spaced out.
             Text(
                 title.uppercase(),

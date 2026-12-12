@@ -51,7 +51,9 @@ class TimecardColors(
     val isLcars: Boolean = false,
     val isRetro: Boolean = false,
     /** Set only by the Christmas themes (ChristmasTheme.kt); drives the snow, scene and card decoration. */
-    val christmas: ChristmasSkin? = null
+    val christmas: ChristmasSkin? = null,
+    /** Set only by Oregon Rain (OregonRainTheme.kt); drives the glass cards, the misty scene and the water. */
+    val rain: RainSkin? = null
 ) {
     val backgroundBrush: Brush
         get() = Brush.linearGradient(listOf(backgroundFrom, backgroundTo))
@@ -576,7 +578,7 @@ fun TimecardColors.withAccent(newAccent: Color) = TimecardColors(
     landingGradientEnd = landingGradientEnd,
     tableHeader = tableHeader, chartColors = chartColors,
     accent = newAccent, isRed = isRed, isDark = isDark, isOled = isOled, isTerminal = isTerminal, isLcars = isLcars, isRetro = isRetro,
-    christmas = christmas
+    christmas = christmas, rain = rain
 )
 
 /** Maps an accentColor key (stored in profile.json) to a Color, or null for default. */
@@ -595,6 +597,7 @@ fun accentColorFor(key: String?): Color? = when (key) {
     "retro" -> Color(0xFF00BFFF)
     "silentnight" -> SilentNightGold
     "sweater" -> SweaterRed
+    "oregonrain" -> OregonMoss
     else     -> null
 }
 
@@ -614,6 +617,7 @@ val ACCENT_UNLOCKS = listOf(
     Triple("retro", Color(0xFF00BFFF), "accent_retro"),
     Triple("silentnight", SilentNightGold, "accent_silentnight"),
     Triple("sweater", SweaterRed, "accent_sweater"),
+    Triple("oregonrain", OregonMoss, "accent_oregonrain"),
 )
 
 /**
@@ -699,6 +703,11 @@ fun TimecardTheme(
             timecardColors = SweaterTimecardColors
             materialColors = SweaterMaterialColors
         }
+        "oregonrain" -> {
+            // Oregon Rain: always dark (grey rain, wet glass)
+            timecardColors = OregonRainTimecardColors
+            materialColors = OregonRainMaterialColors
+        }
     }
 
     if (kkcColors != null && accentColorFor(accentKey) == null) {
@@ -712,6 +721,7 @@ fun TimecardTheme(
             timecardColors.isLcars -> LcarsTypography
             timecardColors.isRetro -> RetroTypography
             christmasSkin != null -> christmasTypography(christmasSkin)
+            timecardColors.rain != null -> oregonRainTypography()
             timecardColors.isTerminal -> TerminalTypography
             else -> KkcInterTypography
         }

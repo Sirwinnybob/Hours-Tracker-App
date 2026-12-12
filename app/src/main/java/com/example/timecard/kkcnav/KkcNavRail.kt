@@ -61,6 +61,7 @@ import com.example.timecard.ui.theme.christmasSnowSurface
 import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
+import com.example.timecard.ui.theme.rainLedge
 
 /** KKC LandscapeNavRail RailSlotHeight: one fixed slot per destination, so icons never move. */
 internal val KkcRailSlotHeight = 62.dp
@@ -121,6 +122,7 @@ internal fun KkcNavRail(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End))
             .padding(top = KkcRailEdgeMargin, bottom = KkcRailEdgeMargin, end = KkcRailEdgeMargin)
             .christmasSnowSurface(christmasSkin, shape)
+            .rainLedge(KkcRailCornerRadius)
             .kkcRailGlass(payload, style, hazeState, shape)
     ) {
         KkcRailIconColumn(payload, style, darkTheme, onNavigate)

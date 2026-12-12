@@ -54,6 +54,7 @@ import com.example.timecard.ui.theme.christmasSnowSurface
 import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeEffect
+import com.example.timecard.ui.theme.rainLedge
 
 // Animation spec copied verbatim from KKC AppScaffold.kt (NavSpringDp). The mirrored bar only
 // ever shows KKC's full state, so these targets never change today; they are kept so any future
@@ -108,6 +109,8 @@ internal fun KkcNavBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .christmasSnowSurface(christmasSkin, barShape)
+                // Oregon Rain: drops land on the bar too (no-op in every other theme).
+                .rainLedge(20.dp)
                 .shadow(if (payload.shadowsDisabled) 0.dp else 3.dp, barShape, clip = false)
                 .clip(barShape)
                 .then(hazeModifier)

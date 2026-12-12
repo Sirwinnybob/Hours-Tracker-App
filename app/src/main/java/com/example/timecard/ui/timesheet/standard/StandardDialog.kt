@@ -68,9 +68,10 @@ fun StandardDialog(
                         .christmasSnowSurface(christmas, shape)
                         .shadow(16.dp, shape)
                         .clip(shape)
-                        .then(if (christmas == null) Modifier.background(look.head) else Modifier)
+                        .then(if (christmas == null && look.rain == null) Modifier.background(look.head) else Modifier)
                 ) {
                 if (christmas != null) ChristmasDialogBackdrop(christmas, Modifier.matchParentSize())
+                if (look.rain != null) OregonRainDialogBackdrop(Modifier.matchParentSize())
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -86,7 +87,13 @@ fun StandardDialog(
                     ) {
                         if (leading != null) leading()
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            if (christmas != null) {
+                            if (look.rain != null) {
+                                Text(
+                                    title.uppercase(), color = look.title ?: look.text, fontFamily = look.titleFont,
+                                    fontSize = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.2.sp,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                                )
+                            } else if (christmas != null) {
                                 Text(
                                     title.uppercase(), color = look.title ?: look.text, fontFamily = look.titleFont,
                                     fontSize = 20.sp, fontWeight = FontWeight.Bold,
