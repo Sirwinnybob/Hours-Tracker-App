@@ -26,6 +26,7 @@ class CannonScriptTest {
         )
         assertEquals(beats.sorted(), beats)
         assertTrue(DURATION in 4f..7f)
+        assertEquals((DURATION * 1000).toInt(), CannonScript.PLAYBACK_DURATION_MS / 2)
     }
 
     @Test

@@ -18,4 +18,14 @@ class SnowballInteractionWiringTest {
         assertFalse(host.contains("justOpened"))
         assertFalse(overlay.contains("AUTO_MELT_MS"))
     }
+    @Test fun throwingIsNotLimitedByPurchaseHistoryButStillRequiresCoins() {
+        val shop = File("src/main/java/com/example/timecard/ui/shop/ShopViewModel.kt").readText()
+        val dialog = File("src/main/java/com/example/timecard/ui/snowball/SnowballThrow.kt").readText()
+        val throwAction = shop.substringAfter("fun throwSnowball(target:").substringBefore("\n    }\n}")
+        assertTrue(throwAction.contains("vm.profile.coins < cost"))
+        assertFalse(throwAction.contains("purchaseHistory"))
+        assertFalse(throwAction.contains("snowballsLeftToday"))
+        assertTrue(dialog.contains("enabled = target != null && canAfford"))
+        assertFalse(dialog.contains("throwsLeftToday"))
+    }
 }

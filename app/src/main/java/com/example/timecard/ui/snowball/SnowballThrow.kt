@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.example.timecard.domain.snowball.SnowballRules
 import com.example.timecard.ui.shop.EmployeeRecipient
 import com.example.timecard.ui.theme.AntonioFontFamily
 import com.example.timecard.ui.theme.LcarsAnakiwa
@@ -63,7 +62,6 @@ import com.example.timecard.ui.theme.timecardShape
 @Composable
 fun ThrowSnowballDialog(
     coworkers: List<EmployeeRecipient>,
-    throwsLeftToday: Int,
     cost: Int,
     canAfford: Boolean,
     onDismiss: () -> Unit,
@@ -116,9 +114,8 @@ fun ThrowSnowballDialog(
                 Text(
                     up(
                         when {
-                            throwsLeftToday <= 0 -> "You've thrown all ${SnowballRules.DAILY_LIMIT} for today. More tomorrow."
                             !canAfford -> "You need $cost KK to throw one."
-                            else -> "$throwsLeftToday of ${SnowballRules.DAILY_LIMIT} left today. It lands next time they open Hours Tracker or KKC."
+                            else -> "It lands the next time they interact with Hours Tracker or KKC."
                         }
                     ),
                     fontSize = 13.sp, fontFamily = font, color = colors.textSecondary
@@ -193,7 +190,7 @@ fun ThrowSnowballDialog(
                     val target = picked
                     Button(
                         onClick = { if (target != null) { sentTo = target.displayName ?: target.folderName; onThrow(target); thrown = true } },
-                        enabled = target != null && throwsLeftToday > 0 && canAfford,
+                        enabled = target != null && canAfford,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (lcars) LcarsAnakiwa else colors.accent,
                             contentColor = if (lcars) Color.Black else Color.White

@@ -105,6 +105,8 @@ object CannonScript {
     private const val CHEER_END = 5.40f
     const val OUT_START = 5.45f
     const val DURATION = 5.85f
+    /** Wall-clock playback at 1x system scale; shop tablets use 0.5x. */
+    const val PLAYBACK_DURATION_MS = 11_700
 
     const val X_START = 528f
     const val X_LOAD = 448f

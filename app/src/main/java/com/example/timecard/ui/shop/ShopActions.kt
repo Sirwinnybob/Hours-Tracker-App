@@ -108,7 +108,6 @@ internal fun ShopThrowSnowball(shopViewModel: ShopViewModel, onClose: () -> Unit
     val cost = shopViewModel.snowballPrice()
     ThrowSnowballDialog(
         coworkers = shopViewModel.snowballTargets,
-        throwsLeftToday = shopViewModel.snowballsLeftToday(),
         cost = cost,
         canAfford = shopViewModel.userCoins >= cost,
         onDismiss = onClose,

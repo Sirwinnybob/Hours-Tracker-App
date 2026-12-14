@@ -73,7 +73,8 @@ import kotlin.random.Random
 /**
  * The snowball send: an elf loads the snowball into a Christmas cannon, the fuse catches, it runs and hides
  * behind a present with its ears plugged, BOOM, the snowball flies off the top of the screen, and the elf
- * hops onto the present to cheer. About six seconds; a tap anywhere skips to the end. [onFinished] runs once.
+ * hops onto the present to cheer. About six seconds at the shop tablets' 0.5x animation scale;
+ * a tap anywhere skips to the end. [onFinished] runs once.
  *
  * The throw itself (writing the snowball, taking the KK) has already happened when this starts.
  */
@@ -95,7 +96,7 @@ fun SnowballCannonSend(
     }
     val clock = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
-        clock.animateTo(CannonScript.DURATION, tween((CannonScript.DURATION * 1000).toInt(), easing = LinearEasing))
+        clock.animateTo(CannonScript.DURATION, tween(CannonScript.PLAYBACK_DURATION_MS, easing = LinearEasing))
         end()
     }
     val texts = rememberCannonTexts(targetName, fontFamily)

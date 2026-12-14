@@ -393,25 +393,18 @@ class ShopViewModel : ViewModel() {
         }
     }
 
-    /** Regular shop throws remaining for the logged-in person's local calendar day. */
-    fun snowballsLeftToday(nowMs: Long = System.currentTimeMillis()): Int {
-        val vm = profileViewModel ?: return 0
-        val times = vm.profile.purchaseHistory.filter { it.itemId == SnowballRules.ITEM_ID }.map { it.purchasedAt }
-        return SnowballRules.throwsLeftToday(times, nowMs, java.time.ZoneId.systemDefault())
-    }
-
     fun snowballPrice(): Int = items.find { it.id == SnowballRules.ITEM_ID }?.price ?: SnowballRules.PRICE
 
     /**
      * Throws a snowball at [target] (folderName = their PIN). Like notes, the snowball is written
      * first and the KK is taken only once it was delivered; the throw is logged in the purchase
-     * history, which is what the 3-a-day limit counts.
+     * history.
      */
     fun throwSnowball(target: EmployeeRecipient) {
         val vm = profileViewModel ?: return
         val repo = repository ?: return
         val cost = snowballPrice()
-        if (vm.loadedProfileFor != vm.employeeName || vm.profile.coins < cost || snowballsLeftToday() <= 0) return
+        if (vm.loadedProfileFor != vm.employeeName || vm.profile.coins < cost) return
         val myPin = vm.employeeName
         val myName = (vm.profile.displayName ?: vm.employeeDisplayName).ifBlank { myPin }
         val targetName = target.displayName ?: target.folderName
