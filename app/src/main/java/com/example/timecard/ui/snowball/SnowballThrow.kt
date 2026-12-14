@@ -1,8 +1,5 @@
 package com.example.timecard.ui.snowball
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.TextStyle
@@ -61,8 +57,8 @@ import com.example.timecard.ui.theme.rememberRetroMotion
 import com.example.timecard.ui.theme.timecardShape
 
 /**
- * After buying a snowball: pick a coworker and throw it. The ball winds up and flies off the top of
- * the screen; [onThrow] runs as it's thrown (that's where it is written and the KK taken).
+ * After buying a snowball: pick a coworker and throw it. An elf fires it out of a cannon (see
+ * [SnowballCannonSend]); [onThrow] runs as it's thrown (that's where it is written and the KK taken).
  */
 @Composable
 fun ThrowSnowballDialog(
@@ -82,46 +78,26 @@ fun ThrowSnowballDialog(
     fun up(s: String) = if (lcars) s.uppercase() else s
     val font = if (lcars) AntonioFontFamily else null
 
-    val flight = remember { Animatable(0f) }
+    var sentTo by remember { mutableStateOf("") }
+    // With animations off, the throw closes straight away, as before.
     LaunchedEffect(thrown) {
-        if (!thrown) return@LaunchedEffect
-        if (motion) flight.animateTo(1f, tween(1000, easing = LinearEasing))
-        onDismiss()
+        if (thrown && !motion) onDismiss()
     }
 
     Dialog(onDismissRequest = { if (!thrown) onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        if (thrown) {
+            // The send: an elf loads the cannon, hides behind a present and fires it off the top of the screen.
+            if (motion) SnowballCannonSend(targetName = sentTo, upperCase = lcars, onFinished = onDismiss)
+            return@Dialog
+        }
         Box(
             Modifier
                 .fillMaxSize()
-                .clickable(remember { MutableInteractionSource() }, null) { if (!thrown) onDismiss() }
+                .clickable(remember { MutableInteractionSource() }, null) { onDismiss() }
                 .safeDrawingPadding()
                 .padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
-            if (thrown) {
-                // The throw: a short wind-up, then an arc up and off the top right, shrinking, with a trail.
-                Canvas(Modifier.fillMaxSize()) {
-                    val u = flight.value
-                    val sx = size.width / 2f
-                    val sy = size.height * 0.72f
-                    fun at(k: Float) = Offset(sx + size.width * 0.42f * k, sy + 40f * density - (sy + 260f * density) * k + 260f * density * k * k * 0.3f)
-                    if (u < 0.18f) {
-                        val k = ease(u / 0.18f)
-                        drawSnowballIcon(Offset(sx, sy + 40f * density * k), (46f + 4f * k) * density)
-                    } else {
-                        val k = easeOut((u - 0.18f) / 0.82f)
-                        for (j in 1 until 10) {
-                            val kk = ((u - 0.18f) / 0.82f - j * 0.035f)
-                            if (kk <= 0f) continue
-                            val p = at(easeOut(kk))
-                            drawCircle(Color.White.copy(alpha = 0.8f * (1 - j / 10f)), (6f * (1 - j / 10f) + 2f) * density, p)
-                            drawCircle(Color(0xFF9EC3E0).copy(alpha = 0.35f * (1 - j / 10f)), (9f * (1 - j / 10f) + 2f) * density, p)
-                        }
-                        if (u < 1f) drawSnowballIcon(at(k), 50f * (1f - 0.85f * k) * density)
-                    }
-                }
-                return@Box
-            }
             Column(
                 Modifier
                     .widthIn(max = 520.dp)
@@ -216,7 +192,7 @@ fun ThrowSnowballDialog(
                     ) { Text(up("Cancel"), fontFamily = font, fontWeight = FontWeight.Bold) }
                     val target = picked
                     Button(
-                        onClick = { if (target != null) { onThrow(target); thrown = true } },
+                        onClick = { if (target != null) { sentTo = target.displayName ?: target.folderName; onThrow(target); thrown = true } },
                         enabled = target != null && throwsLeftToday > 0 && canAfford,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (lcars) LcarsAnakiwa else colors.accent,
