@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.timecard.ui.theme.rainLedge
 
 /**
  * "This week" card: week total against 40 h, the week bar, and one tile per day
@@ -78,6 +79,7 @@ private fun DayTile(look: StandardLook, day: DaySummary, modifier: Modifier) {
     val shape = RoundedCornerShape(12.dp)
     Column(
         modifier = modifier
+            .rainLedge(12.dp)
             .clip(shape)
             .background(if (day.isToday) look.today else look.head)
             .border(if (day.isToday) 2.dp else 1.dp, if (day.isToday) look.primary else look.line, shape)

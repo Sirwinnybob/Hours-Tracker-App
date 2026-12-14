@@ -40,6 +40,11 @@ import androidx.compose.ui.graphics.RectangleShape
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import com.example.timecard.ui.theme.RainDialogScope
+import com.example.timecard.ui.theme.RainFrontWater
+import com.example.timecard.ui.theme.rainEave
+import com.example.timecard.ui.theme.rainLedge
+import com.example.timecard.ui.theme.wakeRain
 
 @Composable
 fun PastAlertsModal(
@@ -65,78 +70,83 @@ fun PastAlertsModal(
                 Modifier
                     .fillMaxSize()
                     .background(com.example.timecard.ui.theme.retroAwareScrim(colors))
+                    .wakeRain()
                     .padding(bottom = 48.dp)
                     .safeDrawingPadding()
             },
             contentAlignment = if (colors.isLcars) Alignment.TopCenter else Alignment.Center
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth(if (colors.isLcars) 1f else 0.92f)
-                    .padding(vertical = if (colors.isLcars) 0.dp else 32.dp)
-                    .background(
-                        if (colors.isLcars) Color.Black else colors.surface,
-                        if (colors.isLcars) RectangleShape else com.example.timecard.ui.theme.timecardShape(RoundedCornerShape(16.dp))
-                    )
-                    .then(if (colors.isRetro) Modifier.doubleBeveledBorder() else Modifier)
-                    .christmasSheet(colors, RoundedCornerShape(16.dp))
-            ) {
-                if (colors.isRetro) {
-                    com.example.timecard.ui.theme.RetroTitleBar(title = "PAST ALERTS", onClose = onDismiss)
-                }
-                if (colors.isLcars) {
-                    com.example.timecard.ui.timesheet.lcars.LcarsScreenHeader("PAST ALERTS", onClose = { onDismiss() })
-                    Spacer(Modifier.height(10.dp))
-                }
-
-                Column(modifier = Modifier.padding(if (colors.isLcars) 16.dp else 20.dp)) {
-                    if (!colors.isLcars) {
-                    // Header
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = if (colors.isRetro) "\uD83D\uDCCB Past Alerts" else "Past alerts",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.textHeading,
-                            modifier = Modifier.weight(1f)
+            Box {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth(if (colors.isLcars) 1f else 0.92f)
+                        .padding(vertical = if (colors.isLcars) 0.dp else 32.dp)
+                        .background(
+                            if (colors.isLcars) Color.Black else colors.surface,
+                            if (colors.isLcars) RectangleShape else com.example.timecard.ui.theme.timecardShape(RoundedCornerShape(16.dp))
                         )
-                        TextButton(onClick = onDismiss) {
-                            Text("\u2715 Close", color = colors.textSecondary)
-                        }
+                        .then(if (colors.isRetro) Modifier.doubleBeveledBorder() else Modifier)
+                        .christmasSheet(colors, RoundedCornerShape(16.dp))
+                ) {
+                    if (colors.isRetro) {
+                        com.example.timecard.ui.theme.RetroTitleBar(title = "PAST ALERTS", onClose = onDismiss)
+                    }
+                    if (colors.isLcars) {
+                        com.example.timecard.ui.timesheet.lcars.LcarsScreenHeader("PAST ALERTS", onClose = { onDismiss() })
+                        Spacer(Modifier.height(10.dp))
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
-                    }
-
-                    if (viewModel.allAlerts.isEmpty()) {
-                        Text(
-                            text = if (colors.isLcars) "NO ALERTS RECORDED" else "No alerts yet",
-                            fontFamily = if (colors.isLcars) AntonioFontFamily else null,
-                            color = colors.textSecondary,
-                            fontSize = 14.sp,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 32.dp)
-                        )
-                    } else {
-                        LazyColumn(
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                    Column(modifier = Modifier.padding(if (colors.isLcars) 16.dp else 20.dp)) {
+                        if (!colors.isLcars) {
+                        // Header
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().rainEave()
                         ) {
-                            items(viewModel.allAlerts, key = { it.id }) { alert ->
-                                PastAlertItem(alert = alert)
+                            Text(
+                                text = if (colors.isRetro) "\uD83D\uDCCB Past Alerts" else "Past alerts",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.textHeading,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = onDismiss) {
+                                Text("\u2715 Close", color = colors.textSecondary)
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+                        }
+
+                        if (viewModel.allAlerts.isEmpty()) {
+                            Text(
+                                text = if (colors.isLcars) "NO ALERTS RECORDED" else "No alerts yet",
+                                fontFamily = if (colors.isLcars) AntonioFontFamily else null,
+                                color = colors.textSecondary,
+                                fontSize = 14.sp,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 32.dp)
+                            )
+                        } else {
+                            LazyColumn(
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                items(viewModel.allAlerts, key = { it.id }) { alert ->
+                                    PastAlertItem(alert = alert)
+                                }
                             }
                         }
                     }
-                }
 
-                if (colors.isLcars) {
-                    Spacer(Modifier.height(4.dp))
-                    // Classic frame already closes the screen below; no extra tan strip.
+                    if (colors.isLcars) {
+                        Spacer(Modifier.height(4.dp))
+                        // Classic frame already closes the screen below; no extra tan strip.
+                    }
                 }
+                // Rain theme: the popup's water, drawn over its sheet.
+                RainFrontWater(Modifier.matchParentSize())
             }
         }
     }
@@ -148,7 +158,7 @@ fun PastAlertsModal(
             onDismissRequest = onDismiss,
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
-            modalContent()
+            RainDialogScope { modalContent() }
         }
     }
 }
@@ -239,7 +249,7 @@ private fun PastAlertItem(alert: AlertsViewModel.MergedAlert) {
                 }
             ),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().rainLedge(10.dp)
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
                 // Message

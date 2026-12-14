@@ -122,10 +122,21 @@ same water: `ui/theme/RainWater.kt` and `RainWaterDrawing.kt` are the same files
   dialog backdrop). `TimecardColors.rain` / `StandardLook.rain` say when it is on.
 - **Glass**: cards blur the fir scene through Haze, the same library as the KKC navbar's frosted
   glass. Below Android 12 Haze shows the slate tint without the blur.
-- **Water**: one simulation for the window. Every `SectionCard` and the KKC navbar or rail report
-  their bounds (`rainLedge`); the thin line under the header is the eave (`rainEave`). Water on a
+- **Water**: one simulation for each window. Every `SectionCard`, the tiles inside cards (day
+  tiles, the timesheet grid, Shop items, Settings tiles) and the KKC navbar or rail report their
+  bounds (`rainLedge`); the thin line under the header is the eave (`rainEave`). Water lands on top
+  edges at every level, so a near raindrop can stop on a day tile inside the week card. Water on a
   card is kept relative to that card, so it scrolls with it, and leaves with it. Nothing is drawn
-  above the header line. Popups are their own window, so they get the still scene and no water.
+  above the header line. Popups are their own window: `StandardDialog` gives each one its own water
+  (`RainDialogScope`) on the same clock, with the line under its title bar as the eave and its
+  footer as a ledge. The Stats, Challenges and Past Alerts popups do the same by hand: their
+  header row is the eave, their cards are ledges, and `RainFrontWater` draws over the sheet.
+- **Physics**: drops fall with air drag (small ones slower), lean with the wind and ring as they
+  fall; a heavy drop throws a droplet or two when it lands; a drop that lets go leaves a tiny one
+  behind and what stays bounces; corner drops slide a little in under the card; rivulets run faster
+  when heavier and leave small drops clinging on the side, which the next run picks up. Round a
+  bottom corner a run slows and its drop stays pressed to the curve, then on the last part sags,
+  as one outline, into the drop that hangs under the card (`drawSaggingDrop`).
 - **Rain gauge card**: the week's hours as water in a gauge, "2 hours to a full week".
 - **Battery**: runs on the Christmas clock: at most 60 fps, asleep 45 seconds after the last touch,
   still when the system animator scale is 0 or KKC sends animations off. The fir scene is drawn

@@ -57,6 +57,7 @@ import com.example.timecard.domain.JobValidator
 import com.example.timecard.ui.timesheet.TimesheetUiState
 import com.example.timecard.ui.timesheet.getRowTotal
 import java.util.Locale
+import com.example.timecard.ui.theme.rainLedge
 
 private const val JOB_W = 3.2f
 private const val DAY_W = 1f
@@ -119,6 +120,7 @@ internal fun TimesheetGridCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .rainLedge(12.dp)
                 .border(1.dp, look.line, RoundedCornerShape(12.dp))
         ) {
             HeaderRow(look, days)

@@ -26,17 +26,18 @@ import com.example.timecard.ui.timesheet.standard.rememberChristmasClock
 import dev.chrisbanes.haze.HazeState
 
 // ─────────────────────────────────────────────────────────────────────────────────────────────────
-// Oregon Rain's water on screen. One [RainWater] for the window: cards and the navbar report where
-// they are ([rainLedge]), the header's bottom line reports the eave ([rainEave]), and [RainFrontWater]
-// moves the water and draws it over everything, below the header.
+// Oregon Rain's water on screen. One [RainWater] for each window: cards, tiles and the navbar report
+// where they are ([rainLedge]), the header's bottom line reports the eave ([rainEave]), and
+// [RainFrontWater] moves the water and draws it over everything, below the header. A popup is its own
+// window, so it gets its own water ([RainDialogScope]) on the same clock.
 //
 // It runs on the Christmas clock (ChristmasChrome.kt): never faster than 60 fps, asleep 45 s after
 // the last touch, still when the system animator scale is 0 or KKC sent "animations off".
 // ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 @androidx.compose.runtime.Stable
-internal class RainField(val skin: RainSkin, val motion: ChristmasMotion, val seconds: State<Float>) {
-    val water = RainWater(seed = 7)
+internal class RainField(val skin: RainSkin, val motion: ChristmasMotion, val seconds: State<Float>, seed: Int = 7) {
+    val water = RainWater(seed = seed)
     /** Bumped when a ledge moves, so the water redraws with its card even while the clock sleeps. */
     val moved = mutableIntStateOf(0)
     /** The misty scene behind the cards; glass cards blur it (Haze). */
@@ -51,6 +52,17 @@ internal fun RainScope(skin: RainSkin?, kkcAnimDisabled: Boolean, content: @Comp
     val motion = remember(skin) { ChristmasMotion() }
     val seconds = rememberChristmasClock(motion, kkcAnimDisabled, enabled = skin != null)
     val field = remember(skin, seconds) { skin?.let { RainField(it, motion, seconds) } }
+    CompositionLocalProvider(LocalRainField provides field, content = content)
+}
+
+/**
+ * Inside a popup (its own window): fresh water for it, on the screen's clock, and its own blurred
+ * scene for the glass cards. Outside the rain theme it changes nothing.
+ */
+@Composable
+internal fun RainDialogScope(content: @Composable () -> Unit) {
+    val parent = LocalRainField.current
+    val field = remember(parent) { parent?.let { RainField(it.skin, it.motion, it.seconds, seed = 19) } }
     CompositionLocalProvider(LocalRainField provides field, content = content)
 }
 

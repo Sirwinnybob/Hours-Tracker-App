@@ -32,6 +32,11 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.timecard.ui.theme.ChristmasSkin
 import com.example.timecard.ui.theme.christmasSnowSurface
 import com.example.timecard.ui.theme.wakeChristmasSnow
+import com.example.timecard.ui.theme.RainDialogScope
+import com.example.timecard.ui.theme.RainFrontWater
+import com.example.timecard.ui.theme.rainEave
+import com.example.timecard.ui.theme.rainLedge
+import com.example.timecard.ui.theme.wakeRain
 
 /**
  * KKC-style popup for the standard theme: 20dp sheet on the tinted canvas color, white title bar
@@ -53,9 +58,10 @@ fun StandardDialog(
 ) {
     val look = currentStandardLook()
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        RainDialogScope {
         StandardText(look) {
             Box(
-                modifier = Modifier.fillMaxSize().wakeChristmasSnow().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 28.dp),
+                modifier = Modifier.fillMaxSize().wakeChristmasSnow().wakeRain().safeDrawingPadding().padding(horizontal = 24.dp, vertical = 28.dp),
                 contentAlignment = Alignment.Center
             ) {
                 val shape = RoundedCornerShape(20.dp)
@@ -109,7 +115,7 @@ fun StandardDialog(
                         IconAction(HoursIcons.Close, "Close", look, onDismiss, tonal = true, size = 48.dp)
                     }
                     if (christmas != null) ChristmasDialogTrim(christmas)
-                    else Box(Modifier.fillMaxWidth().heightIn(min = 1.dp).background(look.line))
+                    else Box(Modifier.fillMaxWidth().heightIn(min = 1.dp).then(if (look.rain != null) Modifier.rainEave() else Modifier).background(look.line))
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -121,15 +127,18 @@ fun StandardDialog(
                     if (footer != null) {
                         Box(Modifier.fillMaxWidth().heightIn(min = 1.dp).background(look.line))
                         Row(
-                            modifier = Modifier.fillMaxWidth().background(look.surface).padding(horizontal = 16.dp, vertical = 12.dp),
+                            modifier = Modifier.fillMaxWidth().rainLedge(0.dp).background(look.surface).padding(horizontal = 16.dp, vertical = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             content = footer
                         )
                     }
                 }
+                // The popup's water, over its cards and below its title bar.
+                if (look.rain != null) RainFrontWater(Modifier.matchParentSize())
                 }
             }
+        }
         }
     }
 }

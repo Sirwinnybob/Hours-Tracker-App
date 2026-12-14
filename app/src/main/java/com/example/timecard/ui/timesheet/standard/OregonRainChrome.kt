@@ -209,21 +209,39 @@ internal fun OregonRainHeaderTrim() {
     Box(Modifier.fillMaxWidth().height(1.dp).rainEave().background(GlassEdge.copy(alpha = 0.38f)))
 }
 
-/** A popup's scene: the same sky and firs, still (dialogs are their own window, so no water). */
+/**
+ * A popup's scene: the same sky and firs, a little darker, with its own far rain. Inside
+ * [com.example.timecard.ui.theme.RainDialogScope] the popup's glass cards blur it.
+ */
 @Composable
 internal fun OregonRainDialogBackdrop(modifier: Modifier) {
-    Spacer(
-        modifier.drawWithCache {
-            val sky = Brush.verticalGradient(listOf(Color(0xFF2E363C), Color(0xFF3C464D), Color(0xFF55616A)))
-            val ridges = firRidges(size.width, size.height, 1.dp.toPx())
-            onDrawBehind {
-                drawRect(sky)
-                drawClouds(this)
-                ridges.forEach { it.draw(this) }
-                drawRect(Color(0xB31E262B))
-            }
+    val field = LocalRainField.current
+    Box(modifier) {
+        Spacer(
+            Modifier
+                .fillMaxSize()
+                .then(if (field != null) Modifier.hazeSource(field.glass) else Modifier)
+                .drawWithCache {
+                    val sky = Brush.verticalGradient(listOf(Color(0xFF2E363C), Color(0xFF3C464D), Color(0xFF55616A)))
+                    val ridges = firRidges(size.width, size.height, 1.dp.toPx())
+                    onDrawBehind {
+                        drawRect(sky)
+                        drawClouds(this)
+                        ridges.forEach { it.draw(this) }
+                        drawRect(Color(0x991E262B))
+                    }
+                }
+        )
+        if (field != null) {
+            val origin = remember { FloatArray(2) }
+            Canvas(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {}
+                    .onGloballyPositioned { val p = it.positionInWindow(); origin[0] = p.x; origin[1] = p.y }
+            ) { drawBackRain(field, origin[0], origin[1]) }
         }
-    )
+    }
 }
 
 /** On a day tile whose target is met: a moss drop with a check. */

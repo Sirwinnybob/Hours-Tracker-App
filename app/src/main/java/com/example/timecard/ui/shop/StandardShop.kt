@@ -51,6 +51,7 @@ import com.example.timecard.ui.timesheet.standard.PillKind
 import com.example.timecard.ui.timesheet.standard.SectionTitle
 import com.example.timecard.ui.timesheet.standard.StandardDialog
 import com.example.timecard.ui.timesheet.standard.StandardLook
+import com.example.timecard.ui.theme.rainLedge
 
 /** Shop sections, in the order they are shown. */
 enum class ShopCategory(val key: String, val title: String, val subtitle: String) {
@@ -184,7 +185,7 @@ internal fun StandardShopModal(onDismiss: () -> Unit, shopViewModel: ShopViewMod
             }
         ) { look ->
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(look.surface).border(1.dp, look.line, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp)
+                Modifier.fillMaxWidth().rainLedge(12.dp).clip(RoundedCornerShape(12.dp)).background(look.surface).border(1.dp, look.line, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp)
             ) {
                 ConfirmRow(look, "Cost") { CoinAmount(amount = pending.price, fontSize = 16.sp, color = look.text) }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(look.line))
@@ -265,6 +266,7 @@ private fun ShopCard(
     val shape = RoundedCornerShape(14.dp)
     Column(
         modifier = modifier
+            .rainLedge(14.dp)
             .clip(shape)
             .background(if (quiet) look.head else look.surface)
             .border(1.dp, look.line, shape)
