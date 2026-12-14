@@ -34,6 +34,11 @@ import com.example.timecard.ui.theme.LcarsBlueBell
 import com.example.timecard.ui.theme.LocalTimecardColors
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.graphics.RectangleShape
+import com.example.timecard.ui.theme.RainDialogScope
+import com.example.timecard.ui.theme.RainFrontWater
+import com.example.timecard.ui.theme.rainEave
+import com.example.timecard.ui.theme.rainLedge
+import com.example.timecard.ui.theme.wakeRain
 
 @Composable
 fun ChallengesModal(
@@ -58,101 +63,107 @@ fun ChallengesModal(
                 Modifier
                     .fillMaxSize()
                     .background(com.example.timecard.ui.theme.retroAwareScrim(colors))
+                    .wakeRain()
                     .padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 48.dp)
                     .safeDrawingPadding()
             },
             contentAlignment = if (colors.isLcars) Alignment.TopCenter else Alignment.Center
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        if (colors.isLcars) Color.Black else colors.surface,
-                        if (colors.isLcars) RectangleShape else com.example.timecard.ui.theme.timecardShape(RoundedCornerShape(20.dp))
-                    )
-                    .then(if (colors.isRetro) Modifier.doubleBeveledBorder() else Modifier)
-                    .christmasSheet(colors, RoundedCornerShape(20.dp))
-            ) {
-                if (colors.isRetro) {
-                    com.example.timecard.ui.theme.RetroTitleBar(title = "WEEKLY CHALLENGES", onClose = onDismiss)
-                }
-                if (colors.isLcars) {
-                    com.example.timecard.ui.timesheet.lcars.LcarsScreenHeader("WEEKLY CHALLENGES", onClose = { onDismiss() })
-                    Spacer(Modifier.height(10.dp))
-                }
-
+            Box {
                 Column(
-                    modifier = Modifier.fillMaxWidth()
-                        .padding(if (colors.isLcars) 16.dp else 24.dp)
-                ) {
-                    if (!colors.isLcars && !colors.isRetro) {
-                        Text(
-                            if (colors.isRetro) "🎯 Weekly Challenges" else "Weekly Challenges",
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colors.textPrimary
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            if (colors.isLcars) Color.Black else colors.surface,
+                            if (colors.isLcars) RectangleShape else com.example.timecard.ui.theme.timecardShape(RoundedCornerShape(20.dp))
                         )
-                        Spacer(Modifier.height(4.dp))
+                        .then(if (colors.isRetro) Modifier.doubleBeveledBorder() else Modifier)
+                        .christmasSheet(colors, RoundedCornerShape(20.dp))
+                ) {
+                    if (colors.isRetro) {
+                        com.example.timecard.ui.theme.RetroTitleBar(title = "WEEKLY CHALLENGES", onClose = onDismiss)
+                    }
+                    if (colors.isLcars) {
+                        com.example.timecard.ui.timesheet.lcars.LcarsScreenHeader("WEEKLY CHALLENGES", onClose = { onDismiss() })
+                        Spacer(Modifier.height(10.dp))
                     }
 
-                    Text(
-                        text = if (colors.isLcars) "COMPLETE CHALLENGES TO EARN BONUS KK COINS!" else "Complete challenges to earn bonus KK Coins!",
-                        fontFamily = if (colors.isLcars) AntonioFontFamily else null,
-                        fontSize = 13.sp,
-                        color = colors.textSecondary
-                    )
-
-                    Spacer(Modifier.height(16.dp))
-
-                    if (viewModel.isLoading) {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().height(200.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator(color = colors.accent, modifier = Modifier.size(40.dp))
-                        }
-                    } else if (viewModel.challengeProgress.isEmpty()) {
-                        Box(
-                            modifier = Modifier.fillMaxWidth().height(120.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth()
+                            .padding(if (colors.isLcars) 16.dp else 24.dp)
+                    ) {
+                        if (!colors.isLcars && !colors.isRetro) {
                             Text(
-                                text = if (colors.isLcars) "NO ACTIVE CHALLENGES THIS WEEK" else "No challenges this week",
-                                fontFamily = if (colors.isLcars) AntonioFontFamily else null,
-                                color = colors.textSecondary,
-                                fontSize = 14.sp
+                                if (colors.isRetro) "🎯 Weekly Challenges" else "Weekly Challenges",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.textPrimary,
+                                modifier = Modifier.fillMaxWidth().rainEave()
                             )
+                            Spacer(Modifier.height(4.dp))
                         }
-                    } else {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 400.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            items(viewModel.challengeProgress) { cp ->
-                                ChallengeCard(cp = cp)
+
+                        Text(
+                            text = if (colors.isLcars) "COMPLETE CHALLENGES TO EARN BONUS KK COINS!" else "Complete challenges to earn bonus KK Coins!",
+                            fontFamily = if (colors.isLcars) AntonioFontFamily else null,
+                            fontSize = 13.sp,
+                            color = colors.textSecondary
+                        )
+
+                        Spacer(Modifier.height(16.dp))
+
+                        if (viewModel.isLoading) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().height(200.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(color = colors.accent, modifier = Modifier.size(40.dp))
+                            }
+                        } else if (viewModel.challengeProgress.isEmpty()) {
+                            Box(
+                                modifier = Modifier.fillMaxWidth().height(120.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = if (colors.isLcars) "NO ACTIVE CHALLENGES THIS WEEK" else "No challenges this week",
+                                    fontFamily = if (colors.isLcars) AntonioFontFamily else null,
+                                    color = colors.textSecondary,
+                                    fontSize = 14.sp
+                                )
+                            }
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 400.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                items(viewModel.challengeProgress) { cp ->
+                                    ChallengeCard(cp = cp)
+                                }
+                            }
+                        }
+
+                        if (!colors.isLcars) {
+                            Spacer(Modifier.height(16.dp))
+                            Button(
+                                onClick = onDismiss,
+                                colors = ButtonDefaults.buttonColors(containerColor = colors.hover),
+                                shape = com.example.timecard.ui.theme.timecardShape(RoundedCornerShape(8.dp)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Close", color = colors.textPrimary, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
 
-                    if (!colors.isLcars) {
-                        Spacer(Modifier.height(16.dp))
-                        Button(
-                            onClick = onDismiss,
-                            colors = ButtonDefaults.buttonColors(containerColor = colors.hover),
-                            shape = com.example.timecard.ui.theme.timecardShape(RoundedCornerShape(8.dp)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Close", color = colors.textPrimary, fontWeight = FontWeight.Bold)
-                        }
+                    if (colors.isLcars) {
+                        Spacer(Modifier.height(4.dp))
+                        // Classic frame already closes the screen below; no extra tan strip.
                     }
                 }
-
-                if (colors.isLcars) {
-                    Spacer(Modifier.height(4.dp))
-                    // Classic frame already closes the screen below; no extra tan strip.
-                }
+                // Rain theme: the popup's water, drawn over its sheet.
+                RainFrontWater(Modifier.matchParentSize())
             }
         }
     }
@@ -164,7 +175,7 @@ fun ChallengesModal(
             onDismissRequest = onDismiss,
             properties = DialogProperties(usePlatformDefaultWidth = false)
         ) {
-            modalContent()
+            RainDialogScope { modalContent() }
         }
     }
 }
@@ -276,6 +287,7 @@ private fun ChallengeCard(cp: ChallengeProgress) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .rainLedge(12.dp)
                 .background(bgColor, com.example.timecard.ui.theme.timecardShape(RoundedCornerShape(12.dp)))
                 .padding(horizontal = 14.dp, vertical = 12.dp)
         ) {

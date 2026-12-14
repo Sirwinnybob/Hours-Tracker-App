@@ -62,6 +62,7 @@ import com.example.timecard.ui.timesheet.standard.SectionTitle
 import com.example.timecard.ui.timesheet.standard.StandardDialog
 import com.example.timecard.ui.timesheet.standard.StandardLook
 import java.util.Locale
+import com.example.timecard.ui.theme.rainLedge
 
 /** Display names for the theme keys stored in profile.accentColor. */
 internal val THEME_NAMES = mapOf(
@@ -197,6 +198,7 @@ internal fun StandardSettingsModal(
                         modifier = Modifier
                             .weight(1f)
                             .height(52.dp)
+                            .rainLedge(12.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(if (selected) look.today else look.surface)
                             .border(if (selected) 2.dp else 1.dp, if (selected) look.primary else look.line, RoundedCornerShape(12.dp))
@@ -344,6 +346,7 @@ internal fun setMode(state: ThemeState, target: ThemeMode) {
 private fun BadgeTile(look: StandardLook, def: BadgeDefinition, count: Int, image: ByteArray?, modifier: Modifier, onClick: () -> Unit) {
     Row(
         modifier = modifier
+            .rainLedge(12.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(look.surface)
             .border(1.dp, look.line, RoundedCornerShape(12.dp))
