@@ -70,13 +70,21 @@ class KkcNavRailTest {
         val timesheet = read("java/com/example/timecard/ui/timesheet/TimesheetScreen.kt")
         // Standard layout: an unpadded full-size outer Box paints the KKC-look background (StandardLook), or the
         // Christmas scene, under the rail. The inner Box then pads for the status bar and the rail.
-        val padded = Regex(
-            "Modifier\\s*\\.fillMaxSize\\(\\)\\s*\\.then\\([\\s\\S]{0,600}?else Modifier\\.background\\(look\\.background\\)" +
-                "[\\s\\S]{0,400}?ChristmasBackdrop\\([\\s\\S]{0,200}?Box\\(\\s*modifier = Modifier\\s*\\.fillMaxSize\\(\\)\\s*" +
-                "\\.statusBarsPadding\\(\\)\\s*" +
-                "\\.padding\\(end = if \\(kkcLandscapeNav\\) com\\.example\\.timecard\\.kkcnav\\.KkcLandscapeRailClearance else 0\\.dp\\)"
+        val outerBackground = timesheet.indexOf("else Modifier.background(look.background)")
+        val christmasBackdrop = timesheet.indexOf("ChristmasBackdrop(", outerBackground)
+        val rainBackdrop = timesheet.indexOf("OregonRainBackdrop()", christmasBackdrop)
+        val statusBarPadding = timesheet.indexOf(".statusBarsPadding()", rainBackdrop)
+        val railPadding = timesheet.indexOf(
+            ".padding(end = if (kkcLandscapeNav) com.example.timecard.kkcnav.KkcLandscapeRailClearance else 0.dp)",
+            statusBarPadding
         )
-        assertTrue(padded.containsMatchIn(timesheet))
+        assertTrue(outerBackground >= 0)
+        assertTrue(christmasBackdrop > outerBackground)
+        assertTrue(rainBackdrop > christmasBackdrop)
+        assertTrue(statusBarPadding > rainBackdrop)
+        assertTrue(railPadding > statusBarPadding)
+        val paddedBox = timesheet.substring(rainBackdrop, statusBarPadding)
+        assertTrue(Regex("""Box\s*\(\s*modifier = Modifier\s*\.fillMaxSize\(\)""").containsMatchIn(paddedBox))
     }
 
     @Test
