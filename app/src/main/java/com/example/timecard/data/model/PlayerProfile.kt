@@ -67,6 +67,8 @@ data class PlayerProfile(
     @SerializedName("purchaseHistory") val purchaseHistory: List<PurchaseRecord> = emptyList(),
     /** Theme item IDs this user has already used their one-time trial on. */
     @SerializedName("triedThemes") val triedThemes: List<String> = emptyList(),
+    /** Return-snowball charge IDs thrown from Sheet Tracker already deducted from [coins]. */
+    @SerializedName("appliedSnowballCharges") val appliedSnowballCharges: List<String> = emptyList(),
     /** Completed challenge log: key = "challengeId_YYYY-MM-DD" (week start), value = ISO timestamp. */
     @SerializedName("challengeLog") val challengeLog: Map<String, String> = emptyMap()
 )

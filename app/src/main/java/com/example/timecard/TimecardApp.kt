@@ -221,6 +221,7 @@ fun TimecardApp(
                 }
                 if (event == Lifecycle.Event.ON_RESUME) {
                     timesheetViewModel.checkInactivityOnResume()
+                    profileViewModel.syncExternalSnowballCharges()
                 }
             }
             lifecycleOwner.lifecycle.addObserver(observer)
@@ -397,7 +398,7 @@ fun TimecardApp(
         // Snowballs coworkers threw at the logged-in person land over everything (SnowballHost.kt).
         val snowballPin = loggedInEmployee?.id
         val snowballRepo = remember(snowballPin) { snowballPin?.let { loginViewModel.getRepository(context) } }
-        SnowballHost(pin = snowballPin, repo = snowballRepo) {
+        SnowballHost(pin = snowballPin, repo = snowballRepo, profileViewModel = profileViewModel) {
         Box(modifier = Modifier.fillMaxSize().wakeChristmasSnow().wakeRain()) {
         Box(
             modifier = Modifier

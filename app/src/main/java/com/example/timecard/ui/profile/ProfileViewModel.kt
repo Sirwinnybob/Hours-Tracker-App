@@ -628,6 +628,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
             }
 
             applyGrantedBadges()
+            applyPendingSnowballCharges()
             profileReady.complete(Unit)
         }
     }
@@ -806,6 +807,43 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    /** Applies any new 5-coin return-snowball receipts written by Sheet Tracker when returning to Hours Tracker. */
+    fun syncExternalSnowballCharges() {
+        if (!profileReady.isCompleted || employeeName.isEmpty() || loadedProfileFor != employeeName) return
+        viewModelScope.launch {
+            applyPendingSnowballCharges()
+        }
+    }
+
+    private suspend fun applyPendingSnowballCharges() {
+        val repo = repository ?: return
+        val who = employeeName
+        if (who.isEmpty()) return
+        try {
+            val known = profile.appliedSnowballCharges.toSet()
+            val charges = withContext(Dispatchers.IO) {
+                val files = repo.listFilesInDir(who, com.example.timecard.domain.snowball.SnowballRules.CHARGES_DIR)
+                files.mapNotNull { fileName ->
+                    val id = com.example.timecard.domain.snowball.SnowballRules.parseInboxFileName(fileName)
+                        ?: return@mapNotNull null
+                    if (id in known) return@mapNotNull null
+                    val raw = repo.loadFromDir(who, com.example.timecard.domain.snowball.SnowballRules.CHARGES_DIR, fileName)
+                        ?: return@mapNotNull null
+                    runCatching {
+                        gson.fromJson(raw, com.example.timecard.domain.snowball.SnowballReturnCharge::class.java)
+                            ?.takeIf { it.id.isNotBlank() }
+                    }.getOrNull()
+                }
+            }
+            if (employeeName != who || charges.isEmpty()) return
+            val updated = foldSnowballCharges(profile, charges) ?: return
+            profile = updated
+            saveProfile()
+        } catch (e: Exception) {
+            Log.w("ProfileVM", "Couldn't apply snowball charges: ${e.message}")
+        }
+    }
+
     fun saveProfile() {
         // Only ever write the profile we actually loaded for this employee (never the blank
         // pre-load or failed-load fallback, which would wipe coins, inventory and badges).
@@ -848,5 +886,33 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         val trigger: String = "",
         val threshold: Double = 0.0,
         val imagePath: String? = null
+    )
+}
+
+/**
+ * Folds new 5-coin return-snowball receipts from Sheet Tracker into [profile] idempotently, recording
+ * each under [com.example.timecard.domain.snowball.SnowballRules.RETURN_ITEM_ID] so it doesn't count
+ * toward the 3-a-day shop limit. Returns null when nothing new needs saving.
+ */
+internal fun foldSnowballCharges(
+    profile: com.example.timecard.data.model.PlayerProfile,
+    charges: List<com.example.timecard.domain.snowball.SnowballReturnCharge>
+): com.example.timecard.data.model.PlayerProfile? {
+    val known = profile.appliedSnowballCharges.toSet()
+    val fresh = charges.filter { it.id.isNotBlank() && it.id !in known }.distinctBy { it.id }
+    if (fresh.isEmpty()) return null
+    val total = fresh.sumOf { it.price.coerceAtLeast(0) }
+    val records = fresh.map { c ->
+        com.example.timecard.data.model.PurchaseRecord(
+            itemId = com.example.timecard.domain.snowball.SnowballRules.RETURN_ITEM_ID,
+            itemTitle = "Snowball (Throw Back)",
+            price = c.price.coerceAtLeast(0),
+            purchasedAt = c.thrownAt
+        )
+    }
+    return profile.copy(
+        coins = (profile.coins - total).coerceAtLeast(0),
+        purchaseHistory = profile.purchaseHistory + records,
+        appliedSnowballCharges = profile.appliedSnowballCharges + fresh.map { it.id }
     )
 }

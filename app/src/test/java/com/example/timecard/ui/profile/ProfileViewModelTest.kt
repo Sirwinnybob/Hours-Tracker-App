@@ -148,4 +148,30 @@ class ProfileViewModelTest {
         assertNull(viewModel.releaseLockOnExit())
         repo.assertNoMoreLockCalls()
     }
+
+    @Test
+    fun `return snowball receipts deduct 5 coins idempotently and do not count toward daily limit`() {
+        val initial = com.example.timecard.data.model.PlayerProfile(coins = 14)
+        val c1 = com.example.timecard.domain.snowball.SnowballReturnCharge("ret-1", 5, "2026-12-14T18:00:00Z", "Tye")
+        val c2 = com.example.timecard.domain.snowball.SnowballReturnCharge("ret-2", 5, "2026-12-14T18:02:00Z", "Kevin")
+
+        val folded = requireNotNull(foldSnowballCharges(initial, listOf(c1, c2)))
+        assertEquals(4, folded.coins)
+        assertEquals(listOf("ret-1", "ret-2"), folded.appliedSnowballCharges)
+        assertEquals(2, folded.purchaseHistory.size)
+        // Daily 3-snowball limit only counts regular shop throws (ITEM_ID), not return throws (RETURN_ITEM_ID).
+        val shopThrowTimes = folded.purchaseHistory
+            .filter { it.itemId == com.example.timecard.domain.snowball.SnowballRules.ITEM_ID }
+            .map { it.purchasedAt }
+        assertEquals(
+            com.example.timecard.domain.snowball.SnowballRules.DAILY_LIMIT,
+            com.example.timecard.domain.snowball.SnowballRules.throwsLeftToday(
+                shopThrowTimes,
+                java.time.Instant.parse("2026-12-14T20:00:00Z").toEpochMilli(),
+                java.time.ZoneId.of("America/Los_Angeles")
+            )
+        )
+        // Re-applying the same charge files is a no-op.
+        assertNull(foldSnowballCharges(folded, listOf(c1, c2)))
+    }
 }

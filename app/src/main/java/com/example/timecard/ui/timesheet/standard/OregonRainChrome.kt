@@ -125,7 +125,7 @@ internal fun OregonRainBackdrop(modifier: Modifier = Modifier) {
                     }
                 }
         )
-        if (field != null) {
+        if (field != null && !field.scrolling) {
             val origin = remember { FloatArray(2) }
             Canvas(
                 Modifier
@@ -232,7 +232,7 @@ internal fun OregonRainDialogBackdrop(modifier: Modifier) {
                     }
                 }
         )
-        if (field != null) {
+        if (field != null && !field.scrolling) {
             val origin = remember { FloatArray(2) }
             Canvas(
                 Modifier
