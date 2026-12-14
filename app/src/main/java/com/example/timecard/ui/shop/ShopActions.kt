@@ -9,6 +9,8 @@ import androidx.compose.runtime.setValue
 import com.example.timecard.data.model.ShopItem
 import com.example.timecard.ui.profile.ProfileViewModel
 import com.example.timecard.ui.theme.ACCENT_UNLOCKS
+import com.example.timecard.domain.snowball.SnowballRules
+import com.example.timecard.ui.snowball.ThrowSnowballDialog
 
 /**
  * Shop behavior shared by every themed shop layout (standard StandardShop.kt, LCARS LcarsShop.kt):
@@ -28,11 +30,19 @@ internal fun canTryTheme(item: ShopItem, themeKey: String?, state: ShopItemState
 internal fun isFullCatalog(profileViewModel: ProfileViewModel): Boolean = profileViewModel.employeeName == "389"
 
 /**
- * Confirmed purchase: notes go on to the send-note dialog ([onSendNote] with anonymous), limited items
- * become a claim for admin approval, everything else is bought (a bought theme is applied right away).
+ * Confirmed purchase: notes go on to the send-note dialog ([onSendNote] with anonymous), a snowball
+ * goes on to picking who to throw it at ([onThrowSnowball]), limited items become a claim for admin
+ * approval, everything else is bought (a bought theme is applied right away).
  */
-internal fun completePurchase(item: ShopItem, shopViewModel: ShopViewModel, profileViewModel: ProfileViewModel, onSendNote: (anonymous: Boolean) -> Unit) {
+internal fun completePurchase(
+    item: ShopItem,
+    shopViewModel: ShopViewModel,
+    profileViewModel: ProfileViewModel,
+    onThrowSnowball: () -> Unit,
+    onSendNote: (anonymous: Boolean) -> Unit
+) {
     when {
+        item.id == SnowballRules.ITEM_ID -> onThrowSnowball()
         item.id == "consumable_send_note" -> onSendNote(false)
         item.id == "consumable_send_anonymous_note" -> onSendNote(true)
         item.quantity != null -> shopViewModel.purchaseLimitedItem(item.id)
@@ -89,5 +99,19 @@ internal fun ShopSendNote(shopViewModel: ShopViewModel, anonymous: Boolean, onCl
             if (anonymous) shopViewModel.sendAnonymousNote(folder, msg, cost) else shopViewModel.sendNote(folder, msg, cost)
             onClose()
         }
+    )
+}
+
+/** Pick-a-coworker-and-throw dialog after buying a snowball; throws and charges [ShopViewModel]. */
+@Composable
+internal fun ShopThrowSnowball(shopViewModel: ShopViewModel, onClose: () -> Unit) {
+    val cost = shopViewModel.snowballPrice()
+    ThrowSnowballDialog(
+        coworkers = shopViewModel.snowballTargets,
+        throwsLeftToday = shopViewModel.snowballsLeftToday(),
+        cost = cost,
+        canAfford = shopViewModel.userCoins >= cost,
+        onDismiss = onClose,
+        onThrow = { shopViewModel.throwSnowball(it) }
     )
 }

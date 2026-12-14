@@ -1,5 +1,6 @@
 package com.example.timecard.ui.shop
 
+import com.example.timecard.domain.snowball.SnowballRules
 import android.graphics.BitmapFactory
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -96,6 +97,7 @@ internal fun RetroKkMart(onDismiss: () -> Unit, shopViewModel: ShopViewModel, pr
     var cat by remember { mutableStateOf<ShopCategory?>(null) }
     var pending by remember { mutableStateOf<ShopItem?>(null) }
     var sendNote by remember { mutableStateOf<Boolean?>(null) }
+    var throwSnowball by remember { mutableStateOf(false) }
     ShopOpenEffects(shopViewModel)
     val previewSecondsLeft = rememberPreviewSecondsLeft(shopViewModel)
     val spin by rememberInfiniteTransition(label = "star").animateFloat(0f, if (motion) 360f else 0f, infiniteRepeatable(tween(6000, easing = LinearEasing)), label = "starSpin")
@@ -190,9 +192,10 @@ internal fun RetroKkMart(onDismiss: () -> Unit, shopViewModel: ShopViewModel, pr
                             Text("Your balance after this order: ${coins - item.price} KK", style = w95Text(15.sp, weight = FontWeight.Bold))
                             if (limited) Text("Limited item: KK is taken only after an admin approves.", style = w95Text(14.sp, W95.Red))
                             if (item.id.startsWith("consumable_send")) Text("Next you pick who gets the note.", style = w95Text(14.sp))
+                            if (item.id == SnowballRules.ITEM_ID) Text("Next you pick who to throw it at.", style = w95Text(14.sp))
                         }
                     }) {
-                        Win95Button("OK", { pending = null; completePurchase(item, shopViewModel, profileViewModel) { sendNote = it } }, Modifier.width(100.dp), bold = true)
+                        Win95Button("OK", { pending = null; completePurchase(item, shopViewModel, profileViewModel, onThrowSnowball = { throwSnowball = true }) { sendNote = it } }, Modifier.width(100.dp), bold = true)
                         Win95Button("Cancel", { pending = null }, Modifier.width(100.dp))
                     }
                 }
@@ -201,6 +204,7 @@ internal fun RetroKkMart(onDismiss: () -> Unit, shopViewModel: ShopViewModel, pr
         }
     }
     sendNote?.let { anonymous -> ShopSendNote(shopViewModel, anonymous) { sendNote = null } }
+    if (throwSnowball) ShopThrowSnowball(shopViewModel) { throwSnowball = false }
 }
 
 private val StarShape = GenericShape { size, _ ->

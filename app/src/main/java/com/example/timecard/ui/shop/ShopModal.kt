@@ -1,5 +1,6 @@
 package com.example.timecard.ui.shop
 
+import com.example.timecard.domain.snowball.SnowballRules
 import com.example.timecard.ui.theme.RetroTextHeading
 import com.example.timecard.ui.theme.RetroHeader
 import com.example.timecard.ui.theme.doubleBeveledBorder
@@ -113,6 +114,7 @@ fun ShopModal(
 
     // Send-note dialog state
     var showSendNoteDialog by remember { mutableStateOf(false) }
+    var showThrowSnowball by remember { mutableStateOf(false) }
     var isAnonymousMode by remember { mutableStateOf(false) }
 
     // Confirmation dialog
@@ -220,6 +222,7 @@ fun ShopModal(
                         onClick = {
                             pendingPurchase = null
                             when {
+                                pending.id == SnowballRules.ITEM_ID -> showThrowSnowball = true
                                 pending.id == "consumable_send_note" -> {
                                     showSendNoteDialog = true
                                     isAnonymousMode = false
@@ -263,6 +266,8 @@ fun ShopModal(
             confirmContent()
         }
     }
+
+    if (showThrowSnowball) ShopThrowSnowball(shopViewModel) { showThrowSnowball = false }
 
     if (showSendNoteDialog) {
         val sendNoteCost = if (isAnonymousMode) {

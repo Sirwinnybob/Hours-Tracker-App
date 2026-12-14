@@ -15,6 +15,9 @@ import com.example.timecard.ui.profile.ProfileViewModel
 import com.example.timecard.data.model.PlayerProfile
 import com.example.timecard.data.model.Alert
 import com.google.gson.Gson
+import com.example.timecard.domain.snowball.Snowball
+import com.example.timecard.domain.snowball.SnowballRules
+import com.example.timecard.ui.snowball.RepositorySnowballStore
 import java.io.File
 import java.time.Instant
 import java.util.UUID
@@ -66,6 +69,10 @@ class ShopViewModel : ViewModel() {
         private set
 
     var recipients by mutableStateOf<List<EmployeeRecipient>>(emptyList())
+        private set
+
+    /** Coworkers a snowball can be thrown at: folderName is their PIN (profiles live in PIN folders). */
+    var snowballTargets by mutableStateOf<List<EmployeeRecipient>>(emptyList())
         private set
 
     /** Pending limited purchase claims: itemId → claim. */
@@ -218,6 +225,18 @@ class ShopViewModel : ViewModel() {
                 list.sortedBy { it.displayName?.lowercase() ?: it.folderName.lowercase() }
             }
             recipients = loadedRecipients
+
+            snowballTargets = withContext(Dispatchers.IO) {
+                try {
+                    val json = repo.loadEmployeeList() ?: return@withContext emptyList()
+                    val type = object : com.google.gson.reflect.TypeToken<List<Employee>>() {}.type
+                    val employees: List<Employee> = Gson().fromJson(json, type) ?: emptyList()
+                    snowballTargetsFrom(employees, currentEmployeeId) { parseName(it) }
+                } catch (e: Exception) {
+                    Log.e("ShopVM", "Couldn't load coworkers for snowballs", e)
+                    emptyList()
+                }
+            }
         }
     }
 
@@ -373,7 +392,68 @@ class ShopViewModel : ViewModel() {
             }
         }
     }
+
+    /** Snowballs the logged-in person can still throw today (3 a day, their local day). */
+    fun snowballsLeftToday(nowMs: Long = System.currentTimeMillis()): Int {
+        val vm = profileViewModel ?: return 0
+        val times = vm.profile.purchaseHistory.filter { it.itemId == SnowballRules.ITEM_ID }.map { it.purchasedAt }
+        return SnowballRules.throwsLeftToday(times, nowMs, java.time.ZoneId.systemDefault())
+    }
+
+    fun snowballPrice(): Int = items.find { it.id == SnowballRules.ITEM_ID }?.price ?: SnowballRules.PRICE
+
+    /**
+     * Throws a snowball at [target] (folderName = their PIN). Like notes, the snowball is written
+     * first and the KK is taken only once it was delivered; the throw is logged in the purchase
+     * history, which is what the 3-a-day limit counts.
+     */
+    fun throwSnowball(target: EmployeeRecipient) {
+        val vm = profileViewModel ?: return
+        val repo = repository ?: return
+        val cost = snowballPrice()
+        if (vm.loadedProfileFor != vm.employeeName || vm.profile.coins < cost || snowballsLeftToday() <= 0) return
+        val myPin = vm.employeeName
+        val myName = (vm.profile.displayName ?: vm.employeeDisplayName).ifBlank { myPin }
+        val targetName = target.displayName ?: target.folderName
+        viewModelScope.launch {
+            val snowball = Snowball(
+                id = UUID.randomUUID().toString(),
+                fromPin = myPin,
+                fromName = myName,
+                thrownAt = Instant.now().toString(),
+                seed = kotlin.random.Random.nextLong()
+            )
+            val ok = try {
+                withContext(Dispatchers.IO) {
+                    RepositorySnowballStore(repo).writeInbox(target.folderName, SnowballRules.inboxFileName(snowball.id), Gson().toJson(snowball))
+                }
+            } catch (e: Exception) {
+                Log.e("ShopVM", "Error throwing snowball", e)
+                false
+            }
+            if (ok && vm.employeeName == myPin) {
+                vm.spendCoinsOnConsumable(SnowballRules.ITEM_ID, "Snowball", cost)
+                limitedClaimResult = "✅ Snowball on its way to $targetName."
+            } else {
+                limitedClaimResult = "❌ Couldn't throw the snowball. No KK was taken; try again."
+            }
+        }
+    }
 }
+
+/**
+ * Active coworkers other than [myPin], by PIN, named by their display name (or "First Last").
+ * Same people the leaderboard shows: not deactivated on the time clock, not excluded (Winston's PIN
+ * is never excluded).
+ */
+internal fun snowballTargetsFrom(employees: List<Employee>, myPin: String, parseName: (String) -> String): List<EmployeeRecipient> =
+    employees
+        // Gson can leave fields null when employees.json has nulls, whatever the Kotlin types say.
+        .map { Triple((it.id as String?).orEmpty(), (it.displayName as String?).orEmpty(), (it.name as String?).orEmpty()) to it }
+        .filter { (f, e) -> f.first.isNotBlank() && f.first != myPin && !e.timeclockInactive && (!e.excluded || f.first == "389") }
+        .distinctBy { it.first.first }
+        .map { (f, _) -> EmployeeRecipient(folderName = f.first, displayName = f.second.ifBlank { parseName(f.third) }.ifBlank { f.first }) }
+        .sortedBy { it.displayName?.lowercase() }
 
 /** True when [claim] was made by the logged-in employee and their profile has loaded. */
 internal fun claimBelongsToCurrentUser(claim: LimitedPurchaseClaim, currentEmployee: String, loadedProfileFor: String?): Boolean =

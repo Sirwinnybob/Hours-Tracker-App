@@ -1,5 +1,6 @@
 package com.example.timecard.ui.shop
 
+import com.example.timecard.domain.snowball.SnowballRules
 import android.graphics.BitmapFactory
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -94,6 +95,7 @@ internal fun LcarsShopModal(onDismiss: () -> Unit, shopViewModel: ShopViewModel,
     var tab by remember { mutableStateOf<ShopCategory?>(null) }
     var pendingPurchase by remember { mutableStateOf<ShopItem?>(null) }
     var sendNote by remember { mutableStateOf<Boolean?>(null) }
+    var throwSnowball by remember { mutableStateOf(false) }
 
     ShopOpenEffects(shopViewModel)
     val previewSecondsLeft = rememberPreviewSecondsLeft(shopViewModel)
@@ -164,7 +166,7 @@ internal fun LcarsShopModal(onDismiss: () -> Unit, shopViewModel: ShopViewModel,
                     onCancel = { pendingPurchase = null },
                     onConfirm = {
                         pendingPurchase = null
-                        completePurchase(shown, shopViewModel, profileViewModel) { sendNote = it }
+                        completePurchase(shown, shopViewModel, profileViewModel, onThrowSnowball = { throwSnowball = true }) { sendNote = it }
                     },
                     panelModifier = Modifier.align(Alignment.Center).animateEnterExit(enter = scaleIn(initialScale = 0.92f))
                 )
@@ -173,6 +175,7 @@ internal fun LcarsShopModal(onDismiss: () -> Unit, shopViewModel: ShopViewModel,
     }
 
     sendNote?.let { anonymous -> ShopSendNote(shopViewModel, anonymous) { sendNote = null } }
+    if (throwSnowball) ShopThrowSnowball(shopViewModel) { throwSnowball = false }
 }
 
 @Composable
@@ -315,6 +318,7 @@ private fun BoxScope.ConfirmPanel(item: ShopItem, coins: Int, onCancel: () -> Un
             }
             if (limited) Text("LIMITED ITEM · KK IS TAKEN ONLY AFTER AN ADMIN APPROVES", style = lcarsText(14.sp, LcarsClassic.Butter))
             if (item.id.startsWith("consumable_send")) Text("NEXT: PICK WHO GETS THE NOTE AND WRITE IT", style = lcarsText(14.sp, LcarsClassic.Bluey))
+            if (item.id == SnowballRules.ITEM_ID) Text("NEXT: PICK WHO TO THROW IT AT", style = lcarsText(14.sp, LcarsClassic.Bluey))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 LcarsPill("CANCEL", LcarsClassic.Dim, onCancel, Modifier.weight(1f), textColor = LcarsClassic.Violet)
                 LcarsPill(if (limited) "SUBMIT CLAIM" else "CONFIRM", LcarsClassic.Orange, onConfirm, Modifier.weight(1f))
