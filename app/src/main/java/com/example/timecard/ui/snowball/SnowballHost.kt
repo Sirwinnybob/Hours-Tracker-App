@@ -6,18 +6,17 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import com.example.timecard.data.repository.FileRepository
 import com.example.timecard.domain.snowball.Snowball
 import com.example.timecard.domain.snowball.SnowballDecision
@@ -31,7 +30,6 @@ import java.time.Instant
 import java.util.UUID
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -48,16 +46,7 @@ class RepositorySnowballStore(private val repo: FileRepository) : SnowballStore 
         repo.saveInDir(pin, SnowballRules.INBOX_DIR, fileName, json) == "SUCCESS"
 }
 
-private const val CHECK_EVERY_MS = 30_000L
-/** On open, let the timesheet finish fading in before the snowball arrives. */
-private const val ON_OPEN_DELAY_MS = 1_500L
-
-/**
- * Lands snowballs thrown at [pin] on top of [content]. It looks when the app opens or comes back,
- * then every 30 s while it's in front. Snowballs found when the app opens land right away; ones
- * that arrive while it's in use land on the next touch, so they never cut into typing mid-stroke.
- * [pin] null (logged out) shows nothing.
- */
+/** Snowballs wait for a touch and remain until the recipient wipes or shakes them away. */
 @Composable
 fun SnowballHost(
     pin: String?,
@@ -70,16 +59,15 @@ fun SnowballHost(
     val motion = rememberRetroMotion()
     val scope = rememberCoroutineScope()
     val lock = remember { Mutex() }
-    var waiting by remember(pin) { mutableStateOf<List<Snowball>?>(null) }
     var showing by remember(pin) { mutableStateOf<SnowballHitUi?>(null) }
+    var showingVolley by remember(pin) { mutableStateOf<List<Snowball>?>(null) }
     var returnPrompt by remember(pin) { mutableStateOf<SnowballReturnPromptUi?>(null) }
 
     fun land(volley: List<Snowball>) {
         val who = pin ?: return
-        val box = inbox ?: return
         if (showing != null) return
-        waiting = null
         returnPrompt = null
+        showingVolley = volley
         val target = SnowballRules.returnTarget(volley, who)
         showing = SnowballHitUi(
             key = volley.first().id,
@@ -88,45 +76,10 @@ fun SnowballHost(
             returnTargetPin = target?.pin,
             returnTargetName = target?.name
         )
-        // Recorded as it lands, so neither app shows these again (and the 5 minute gap starts now).
-        scope.launch {
-            lock.withLock {
-                val ok = withContext(Dispatchers.IO) { runCatching { box.markLanded(who, volley, System.currentTimeMillis()) }.getOrDefault(false) }
-                if (!ok) Log.w("Snowball", "Couldn't record the hit for ${volley.size} snowball(s)")
-            }
-        }
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(pin, inbox) {
-        val who = pin ?: return@LaunchedEffect
-        val box = inbox ?: return@LaunchedEffect
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            var justOpened = true
-            delay(ON_OPEN_DELAY_MS)
-            while (true) {
-                val decision = lock.withLock {
-                    withContext(Dispatchers.IO) {
-                        runCatching { box.check(who, System.currentTimeMillis()) }.getOrDefault(SnowballDecision.Nothing)
-                    }
-                }
-                var next = CHECK_EVERY_MS
-                when (decision) {
-                    is SnowballDecision.Land -> if (showing == null) {
-                        if (justOpened) land(decision.volley) else waiting = decision.volley
-                    }
-                    is SnowballDecision.WaitUntil -> {
-                        waiting = null
-                        next = (decision.atMs - System.currentTimeMillis()).coerceIn(1_000L, CHECK_EVERY_MS)
-                    }
-                    // Another tablet may have shown them already.
-                    SnowballDecision.Nothing -> waiting = null
-                }
-                justOpened = false
-                delay(next)
-            }
-        }
-    }
+    val currentPin by rememberUpdatedState(pin)
 
     Box(
         Modifier
@@ -135,7 +88,20 @@ fun SnowballHost(
             .pointerInput(pin) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    waiting?.let { land(it) }
+                    val who = pin
+                    val box = inbox
+                    if (who != null && box != null && showing == null) {
+                        scope.launch {
+                            val decision = lock.withLock {
+                                withContext(Dispatchers.IO) {
+                                    runCatching { box.check(who, System.currentTimeMillis()) }.getOrDefault(SnowballDecision.Nothing)
+                                }
+                            }
+                            if (currentPin == who && lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && decision is SnowballDecision.Land) {
+                                land(decision.volley)
+                            }
+                        }
+                    }
                 }
             }
     ) {
@@ -143,8 +109,23 @@ fun SnowballHost(
             hit = showing,
             reduceMotion = !motion,
             onCleared = { cleared, wipedOrShaken ->
-                showing = null
+                val volley = showingVolley
+                showingVolley = null
                 val who = pin
+                val box = inbox
+                if (who != null && box != null && volley != null) {
+                    scope.launch {
+                        lock.withLock {
+                            val ok = withContext(Dispatchers.IO) {
+                                runCatching { box.markLanded(who, volley, System.currentTimeMillis()) }.getOrDefault(false)
+                            }
+                            if (!ok) Log.w("Snowball", "Couldn't record the cleared hit for ${volley.size} snowball(s)")
+                        }
+                        if (currentPin == who) showing = null
+                    }
+                } else {
+                    showing = null
+                }
                 val targetPin = cleared.returnTargetPin
                 val vm = profileViewModel
                 if (wipedOrShaken && who != null && targetPin != null && vm != null) {
