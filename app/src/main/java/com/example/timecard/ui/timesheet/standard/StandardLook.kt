@@ -11,6 +11,7 @@ import androidx.compose.ui.text.font.FontFamily
 import com.example.timecard.kkcnav.KkcNavBarColors
 import com.example.timecard.ui.theme.ChristmasSkin
 import com.example.timecard.ui.theme.LocalTimecardColors
+import com.example.timecard.ui.theme.RainSkin
 import com.example.timecard.ui.theme.TimecardColors
 import kotlin.math.abs
 
@@ -66,7 +67,9 @@ data class StandardLook(
     val titleFont: FontFamily? = null,
     val numberFont: FontFamily? = null,
     /** Hour figures are drawn at size × this (VT323 runs small). */
-    val numberScale: Float = 1f
+    val numberScale: Float = 1f,
+    /** Oregon Rain only (OregonRainLook.kt, OregonRainChrome.kt): glass cards, misty scene, water, rain gauge. */
+    val rain: RainSkin? = null
 )
 
 /** Set by TimecardApp. Null → derive from the current Hours Tracker theme. */
@@ -159,6 +162,7 @@ fun standardLookFromKkc(colors: KkcNavBarColors, dark: Boolean): StandardLook {
 /** An Hours Tracker theme (standard light/dark/OLED or an equipped Shop theme) as a standard look. */
 fun standardLookFromTimecard(c: TimecardColors): StandardLook {
     c.christmas?.let { return christmasStandardLook(it) }
+    c.rain?.let { return oregonRainStandardLook(it) }
     val accent = c.accent
     val (done, doneText, doneSoft) = if (c.isDark) DARK_STATUS else LIGHT_STATUS
     val (prog, progText) = if (c.isDark) DARK_PROGRESS else LIGHT_PROGRESS

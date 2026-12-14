@@ -96,6 +96,12 @@ internal fun StandardTimesheetBody(
         item(key = "split") {
             Box(Modifier.widthIn(max = 1100.dp)) { WeekSplitCard(look, shares, onStats) }
         }
+        if (look.rain != null) {
+            // Oregon Rain: the week's hours as water in a rain gauge (OregonRainChrome.kt).
+            item(key = "rain-gauge") {
+                Box(Modifier.widthIn(max = 1100.dp)) { RainGaugeCard(look, uiState.getGrandTotal()) }
+            }
+        }
     }
 }
 

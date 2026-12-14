@@ -84,6 +84,9 @@ import com.example.timecard.ui.theme.ThemeState
 import com.example.timecard.ui.theme.TimecardTheme
 import com.example.timecard.ui.theme.accentColorFor
 import com.example.timecard.ui.theme.wakeChristmasSnow
+import com.example.timecard.ui.theme.RainScope
+import com.example.timecard.ui.theme.RainFrontWater
+import com.example.timecard.ui.theme.wakeRain
 import com.example.timecard.ui.timesheet.TimesheetScreen
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
@@ -389,7 +392,8 @@ fun TimecardApp(
         }
 
         ChristmasSnowScope(colors.christmas, kkcNavBar?.animDisabled == true) {
-        Box(modifier = Modifier.fillMaxSize().wakeChristmasSnow()) {
+        RainScope(colors.rain, kkcNavBar?.animDisabled == true) {
+        Box(modifier = Modifier.fillMaxSize().wakeChristmasSnow().wakeRain()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -523,6 +527,10 @@ fun TimecardApp(
             if (!showSplash && snowfall != null && christmas != null) {
                 ChristmasFrontSnow(christmas, snowfall.seconds)
             }
+            // Oregon Rain: the water on the cards and navbar, over everything below the header.
+            if (!showSplash && colors.rain != null) {
+                RainFrontWater()
+            }
 
             // Splash screen — plays once on launch, fades out after animation completes
             AnimatedVisibility(
@@ -591,10 +599,10 @@ fun TimecardApp(
                         darkTheme = colors.isDark,
                         // Christmas themes give the bar its own glass (green knit / night navy), see ChristmasSkin.
                         htColors = kkcNavColorsFromHt(
-                            accent = colors.christmas?.navAccent ?: colors.accent,
-                            textSecondary = colors.christmas?.navInk ?: colors.textSecondary,
-                            pill = colors.christmas?.navPill ?: colors.hover,
-                            surface = colors.christmas?.navGlass ?: colors.surface,
+                            accent = colors.christmas?.navAccent ?: colors.rain?.navAccent ?: colors.accent,
+                            textSecondary = colors.christmas?.navInk ?: colors.rain?.navInk ?: colors.textSecondary,
+                            pill = colors.christmas?.navPill ?: colors.rain?.navPill ?: colors.hover,
+                            surface = colors.christmas?.navGlass ?: colors.rain?.navGlass ?: colors.surface,
                             error = scheme.error,
                             onError = scheme.onError
                         ),
@@ -654,7 +662,8 @@ fun TimecardApp(
                 }
             }
         }
-        }
+        } // RainScope
+        } // ChristmasSnowScope
     }
 }
 

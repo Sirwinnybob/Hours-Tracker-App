@@ -68,7 +68,7 @@ internal val THEME_NAMES = mapOf(
     "orange" to "Sunrise", "purple" to "Twilight", "teal" to "Isle", "gold" to "Daybreak", "red" to "Ruby",
     "hacker" to "Terminal", "sunset" to "Sunset", "midnight" to "Midnight", "ocean" to "Ocean",
     "lcars" to "LCARS", "starwars" to "Galaxy", "retro" to "Retro",
-    "silentnight" to "Silent Night", "sweater" to "Christmas Sweater"
+    "silentnight" to "Silent Night", "sweater" to "Christmas Sweater", "oregonrain" to "Oregon Rain"
 )
 
 /** One theme choice in Settings: null key = Match KKC (no custom theme). */

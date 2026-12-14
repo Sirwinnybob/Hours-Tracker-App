@@ -105,3 +105,33 @@ star, village, falling snow) and `sweater` (knit red and green, Fair Isle band, 
 { "id": "accent_silentnight", "title": "Silent Night", "description": "A calm, starry Christmas night with falling snow.", "price": 500, "category": "theme", "icon": "⭐", "inShop": true, "isSpecial": true }
 { "id": "accent_sweater", "title": "Christmas Sweater", "description": "A knit Christmas sweater with pixel snow.", "price": 500, "category": "theme", "icon": "🎄", "inShop": true, "isSpecial": true }
 ```
+
+## Oregon Rain
+
+A calm grey rain theme (`oregonrain`). Same standard layout; misty fir ridges behind wet-glass
+cards, and slow water that gathers under the header, drips onto the cards, creeps to their edges,
+runs down their sides and drips on down the screen. KKCSheetTracker has the same theme with the
+same water: `ui/theme/RainWater.kt` and `RainWaterDrawing.kt` are the same files in both apps
+(only the package line differs), so change them in both together.
+
+- **Code**: `ui/theme/OregonRainTheme.kt` (colors, `RainSkin`, typography),
+  `ui/theme/RainWater.kt` (the water, plain Kotlin), `ui/theme/RainWaterDrawing.kt` (drawing it),
+  `ui/theme/OregonRainWater.kt` (`RainScope`, `Modifier.rainLedge`, `Modifier.rainEave`,
+  `RainFrontWater`), `ui/timesheet/standard/OregonRainLook.kt` (standard-layout colors, rain gauge
+  words) and `OregonRainChrome.kt` (backdrop, glass cards, header line, rain gauge card, day mark,
+  dialog backdrop). `TimecardColors.rain` / `StandardLook.rain` say when it is on.
+- **Glass**: cards blur the fir scene through Haze, the same library as the KKC navbar's frosted
+  glass. Below Android 12 Haze shows the slate tint without the blur.
+- **Water**: one simulation for the window. Every `SectionCard` and the KKC navbar or rail report
+  their bounds (`rainLedge`); the thin line under the header is the eave (`rainEave`). Water on a
+  card is kept relative to that card, so it scrolls with it, and leaves with it. Nothing is drawn
+  above the header line. Popups are their own window, so they get the still scene and no water.
+- **Rain gauge card**: the week's hours as water in a gauge, "2 hours to a full week".
+- **Battery**: runs on the Christmas clock: at most 60 fps, asleep 45 seconds after the last touch,
+  still when the system animator scale is 0 or KKC sends animations off. The fir scene is drawn
+  once and cached; the far rain is its own layer, so raindrops never make the glass re-blur.
+- **Shop catalog**: add to `shop_catalog.json` on the file server (the price is a placeholder):
+
+```json
+{ "id": "accent_oregonrain", "title": "Oregon Rain", "description": "A calm grey rain that gathers and drips down the screen.", "price": 500, "category": "theme", "icon": "🌧️", "inShop": true, "isSpecial": true }
+```
