@@ -393,7 +393,7 @@ class ShopViewModel : ViewModel() {
         }
     }
 
-    /** Snowballs the logged-in person can still throw today (3 a day, their local day). */
+    /** Regular shop throws remaining for the logged-in person's local calendar day. */
     fun snowballsLeftToday(nowMs: Long = System.currentTimeMillis()): Int {
         val vm = profileViewModel ?: return 0
         val times = vm.profile.purchaseHistory.filter { it.itemId == SnowballRules.ITEM_ID }.map { it.purchasedAt }

@@ -159,7 +159,7 @@ class ProfileViewModelTest {
         assertEquals(4, folded.coins)
         assertEquals(listOf("ret-1", "ret-2"), folded.appliedSnowballCharges)
         assertEquals(2, folded.purchaseHistory.size)
-        // Daily 3-snowball limit only counts regular shop throws (ITEM_ID), not return throws (RETURN_ITEM_ID).
+        // Only regular shop throws (ITEM_ID) count toward the daily limit.
         val shopThrowTimes = folded.purchaseHistory
             .filter { it.itemId == com.example.timecard.domain.snowball.SnowballRules.ITEM_ID }
             .map { it.purchasedAt }
