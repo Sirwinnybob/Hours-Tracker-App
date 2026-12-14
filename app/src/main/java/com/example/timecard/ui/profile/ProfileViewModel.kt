@@ -236,6 +236,23 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         saveProfile()
     }
 
+    /**
+     * Pays for a used-right-away item (a thrown snowball): takes the KK and logs it in the purchase
+     * history without putting anything in the inventory, so it can be bought again.
+     */
+    fun spendCoinsOnConsumable(itemId: String, itemTitle: String, price: Int): Boolean {
+        if (profile.coins < price) return false
+        val record = com.example.timecard.data.model.PurchaseRecord(
+            itemId = itemId,
+            itemTitle = itemTitle,
+            price = price,
+            purchasedAt = java.time.Instant.now().toString()
+        )
+        profile = profile.copy(coins = profile.coins - price, purchaseHistory = profile.purchaseHistory + record)
+        saveProfile()
+        return true
+    }
+
     fun spendCoins(price: Int): Boolean {
         if (profile.coins >= price) {
             profile = profile.copy(coins = profile.coins - price)

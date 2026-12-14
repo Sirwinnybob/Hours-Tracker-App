@@ -1,5 +1,6 @@
 package com.example.timecard.ui.shop
 
+import com.example.timecard.domain.snowball.SnowballRules
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -115,6 +116,7 @@ internal fun StandardShopModal(onDismiss: () -> Unit, shopViewModel: ShopViewMod
     var tab by remember { mutableStateOf<ShopCategory?>(null) }
     var pendingPurchase by remember { mutableStateOf<ShopItem?>(null) }
     var sendNote by remember { mutableStateOf<Boolean?>(null) } // anonymous? (null = closed)
+    var throwSnowball by remember { mutableStateOf(false) }
 
     ShopOpenEffects(shopViewModel)
     val previewSecondsLeft = rememberPreviewSecondsLeft(shopViewModel)
@@ -179,7 +181,7 @@ internal fun StandardShopModal(onDismiss: () -> Unit, shopViewModel: ShopViewMod
                 PillButton("Cancel", look, { pendingPurchase = null }, Modifier.weight(1f), kind = PillKind.Outlined, height = 48.dp)
                 PillButton(if (limited) "Submit claim" else "Buy", look, {
                     pendingPurchase = null
-                    completePurchase(pending, shopViewModel, profileViewModel) { sendNote = it }
+                    completePurchase(pending, shopViewModel, profileViewModel, onThrowSnowball = { throwSnowball = true }) { sendNote = it }
                 }, Modifier.weight(1f), kind = PillKind.Filled, height = 48.dp)
             }
         ) { look ->
@@ -192,10 +194,12 @@ internal fun StandardShopModal(onDismiss: () -> Unit, shopViewModel: ShopViewMod
             }
             if (limited) Text("This is a limited item. Your coins won't be taken until an admin approves your purchase.", color = look.warn, fontSize = 13.sp)
             if (pending.id.startsWith("consumable_send")) Text("Next you pick who gets the note and write the message.", color = look.text2, fontSize = 13.sp)
+            if (pending.id == SnowballRules.ITEM_ID) Text("Next you pick who to throw it at.", color = look.text2, fontSize = 13.sp)
         }
     }
 
     sendNote?.let { anonymous -> ShopSendNote(shopViewModel, anonymous) { sendNote = null } }
+    if (throwSnowball) ShopThrowSnowball(shopViewModel) { throwSnowball = false }
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package com.example.timecard
 
+import com.example.timecard.ui.snowball.SnowballHost
 import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -393,6 +394,10 @@ fun TimecardApp(
 
         ChristmasSnowScope(colors.christmas, kkcNavBar?.animDisabled == true) {
         RainScope(colors.rain, kkcNavBar?.animDisabled == true) {
+        // Snowballs coworkers threw at the logged-in person land over everything (SnowballHost.kt).
+        val snowballPin = loggedInEmployee?.id
+        val snowballRepo = remember(snowballPin) { snowballPin?.let { loginViewModel.getRepository(context) } }
+        SnowballHost(pin = snowballPin, repo = snowballRepo) {
         Box(modifier = Modifier.fillMaxSize().wakeChristmasSnow().wakeRain()) {
         Box(
             modifier = Modifier
@@ -662,6 +667,7 @@ fun TimecardApp(
                 }
             }
         }
+        } // SnowballHost
         } // RainScope
         } // ChristmasSnowScope
     }
