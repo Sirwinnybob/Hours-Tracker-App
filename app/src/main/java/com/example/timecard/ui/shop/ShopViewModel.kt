@@ -11,6 +11,7 @@ import com.example.timecard.data.model.Employee
 import com.example.timecard.data.model.LimitedPurchaseClaim
 import com.example.timecard.data.model.ShopItem
 import com.example.timecard.data.repository.FileRepository
+import com.example.timecard.data.repository.loadSnowballOffer
 import com.example.timecard.ui.profile.ProfileViewModel
 import com.example.timecard.data.model.PlayerProfile
 import com.example.timecard.data.model.Alert
@@ -84,6 +85,7 @@ class ShopViewModel : ViewModel() {
         val repo = repository ?: return
         val catalog = withContext(Dispatchers.IO) { repo.loadFullShopCatalog() }
         snowballShortcut = availableSnowball(catalog)
+        items = items.filterNot { it.id == SnowballRules.ITEM_ID } + listOfNotNull(snowballShortcut)
     }
 
     /** Pending limited purchase claims: itemId → claim. */
@@ -146,7 +148,8 @@ class ShopViewModel : ViewModel() {
             }
 
             // Sort: special (featured) items first, then alphabetical within each group
-            items = loadedItems.sortedWith(
+            val currentSnowball = availableSnowball(loadedItems)
+            items = loadedItems.filter { it.id != SnowballRules.ITEM_ID || currentSnowball != null }.sortedWith(
                 compareByDescending<ShopItem> { it.isSpecial }
                     .thenBy { it.category }
                     .thenBy { it.title }
@@ -405,22 +408,33 @@ class ShopViewModel : ViewModel() {
         }
     }
 
-    fun snowballPrice(): Int = snowballShortcut?.price ?: items.find { it.id == SnowballRules.ITEM_ID }?.price ?: SnowballRules.PRICE
+    fun snowballPrice(): Int? = snowballShortcut?.price
 
-    /**
-     * Throws a snowball at [target] (folderName = their PIN). Like notes, the snowball is written
-     * first and the KK is taken only once it was delivered; the throw is logged in the purchase
-     * history.
-     */
-    fun throwSnowball(target: EmployeeRecipient, look: SnowballIconCode = SnowballIconCode.Classic) {
+    /** Recheck the shop before delivery; never charge a newly changed price without confirmation. */
+    fun throwSnowball(target: EmployeeRecipient, look: SnowballIconCode = SnowballIconCode.Classic, expectedPrice: Int? = snowballPrice()) {
         val vm = profileViewModel ?: return
         val repo = repository ?: return
-        val cost = snowballPrice()
-        if (vm.loadedProfileFor != vm.employeeName || vm.profile.coins < cost) return
+        if (vm.loadedProfileFor != vm.employeeName) return
         val myPin = vm.employeeName
         val myName = (vm.profile.displayName ?: vm.employeeDisplayName).ifBlank { myPin }
         val targetName = target.displayName ?: target.folderName
         viewModelScope.launch {
+            val offer = withContext(Dispatchers.IO) { runCatching { repo.loadSnowballOffer() }.getOrNull() }
+            if (offer == null) {
+                snowballShortcut = null
+                limitedClaimResult = "❌ Snowballs are no longer available, or the shop couldn't be read. Check the shop and try again."
+                return@launch
+            }
+            if (offer.price != expectedPrice) {
+                snowballShortcut = snowballShortcut?.copy(price = offer.price)
+                limitedClaimResult = "❌ The snowball price changed. Open the throw dialog again to confirm the new price."
+                return@launch
+            }
+            if (vm.employeeName != myPin || vm.loadedProfileFor != myPin) return@launch
+            if (!offer.canAfford(vm.profile.coins)) {
+                limitedClaimResult = "❌ You need ${offer.price} KK to throw a snowball."
+                return@launch
+            }
             val snowball = Snowball(
                 id = UUID.randomUUID().toString(),
                 fromPin = myPin,
@@ -438,17 +452,18 @@ class ShopViewModel : ViewModel() {
                 false
             }
             if (ok && vm.employeeName == myPin) {
-                vm.spendCoinsOnConsumable(SnowballRules.ITEM_ID, "Snowball", cost)
+                if (offer.price > 0) vm.spendCoinsOnConsumable(SnowballRules.ITEM_ID, "Snowball", offer.price)
                 limitedClaimResult = "✅ Snowball on its way to $targetName."
             } else {
-                limitedClaimResult = "❌ Couldn't throw the snowball. No KK was taken; try again."
+                limitedClaimResult = "❌ Couldn't throw the snowball. Try again."
             }
         }
     }
 }
 
 internal fun availableSnowball(items: List<ShopItem>): ShopItem? =
-    items.firstOrNull { it.id == SnowballRules.ITEM_ID && it.inShop }
+    items.singleOrNull { it.id == SnowballRules.ITEM_ID }
+        ?.takeIf { it.inShop && it.price >= 0 && (it.quantity == null || it.quantity > 0) }
 
 /**
  * Active coworkers other than [myPin], by PIN, named by their display name (or "First Last").

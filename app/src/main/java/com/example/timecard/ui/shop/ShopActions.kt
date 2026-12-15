@@ -102,16 +102,21 @@ internal fun ShopSendNote(shopViewModel: ShopViewModel, anonymous: Boolean, onCl
     )
 }
 
-/** Pick-a-coworker-and-throw dialog after buying a snowball; throws and charges [ShopViewModel]. */
+/** Pick a coworker at the current shop price. */
 @Composable
 internal fun ShopThrowSnowball(shopViewModel: ShopViewModel, onThrowStarted: () -> Unit = {}, onClose: () -> Unit) {
-    val cost = shopViewModel.snowballPrice()
+    val price = shopViewModel.snowballPrice()
+    if (price == null) {
+        LaunchedEffect(Unit) { onClose() }
+        return
+    }
     val myLook = com.example.timecard.ui.snowball.LocalSnowballIcon.current
     ThrowSnowballDialog(
         coworkers = shopViewModel.snowballTargets,
-        cost = cost,
-        canAfford = shopViewModel.userCoins >= cost,
+        cost = price,
+        available = true,
+        canAfford = shopViewModel.userCoins >= price,
         onDismiss = onClose,
-        onThrow = { onThrowStarted(); shopViewModel.throwSnowball(it, myLook) }
+        onThrow = { onThrowStarted(); shopViewModel.throwSnowball(it, myLook, expectedPrice = price) }
     )
 }

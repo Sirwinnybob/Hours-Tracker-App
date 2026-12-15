@@ -56,13 +56,14 @@ import com.example.timecard.ui.theme.rememberRetroMotion
 import com.example.timecard.ui.theme.timecardShape
 
 /**
- * After buying a snowball: pick a coworker and throw it. An elf fires it out of a cannon (see
- * [SnowballCannonSend]); [onThrow] runs as it's thrown (that's where it is written and the KK taken).
+ * Pick a coworker and throw a snowball at the shop price. An elf fires it out of a cannon (see
+ * [SnowballCannonSend]); [onThrow] writes the snowball as it's thrown.
  */
 @Composable
 fun ThrowSnowballDialog(
     coworkers: List<EmployeeRecipient>,
     cost: Int,
+    available: Boolean,
     canAfford: Boolean,
     onDismiss: () -> Unit,
     onThrow: (EmployeeRecipient) -> Unit
@@ -112,12 +113,12 @@ fun ThrowSnowballDialog(
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    up(
-                        when {
-                            !canAfford -> "You need $cost KK to throw one."
-                            else -> "It lands the next time they interact with Hours Tracker or KKC."
-                        }
-                    ),
+                    up(when {
+                        !available -> "Snowballs are no longer in the shop."
+                        !canAfford -> "You need $cost KK to throw one."
+                        cost == 0 -> "Free to send. It lands the next time they interact with Hours Tracker or KKC."
+                        else -> "It lands the next time they interact with Hours Tracker or KKC."
+                    }),
                     fontSize = 13.sp, fontFamily = font, color = colors.textSecondary
                 )
                 Spacer(Modifier.height(12.dp))
@@ -190,7 +191,7 @@ fun ThrowSnowballDialog(
                     val target = picked
                     Button(
                         onClick = { if (target != null) { sentTo = target.displayName ?: target.folderName; onThrow(target); thrown = true } },
-                        enabled = target != null && canAfford,
+                        enabled = target != null && available && canAfford,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = if (lcars) LcarsAnakiwa else colors.accent,
                             contentColor = if (lcars) Color.Black else Color.White
@@ -198,7 +199,7 @@ fun ThrowSnowballDialog(
                         shape = if (lcars) RoundedCornerShape(50) else timecardShape(RoundedCornerShape(8.dp)),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(up("Throw · $cost KK"), fontFamily = font, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        Text(up(if (cost == 0) "Throw · Free" else "Throw · $cost KK"), fontFamily = font, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     }
                 }
             }

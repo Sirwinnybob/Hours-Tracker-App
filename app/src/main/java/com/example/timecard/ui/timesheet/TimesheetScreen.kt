@@ -193,7 +193,7 @@ fun TimesheetScreen(
     LaunchedEffect(employeeId, shopViewModel) {
         while (shopViewModel != null) {
             runCatching { shopViewModel.refreshSnowballShortcut() }
-            delay(30_000)
+            delay(5_000)
         }
     }
     val snowballResult = shopViewModel?.limitedClaimResult

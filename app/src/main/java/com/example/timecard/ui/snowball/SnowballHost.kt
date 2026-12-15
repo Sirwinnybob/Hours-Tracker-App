@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +19,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.timecard.data.repository.FileRepository
+import com.example.timecard.data.repository.loadSnowballOffer
 import com.example.timecard.domain.snowball.Snowball
 import com.example.timecard.domain.snowball.SnowballDecision
 import com.example.timecard.domain.snowball.SnowballInbox
@@ -32,6 +34,7 @@ import java.util.UUID
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -85,6 +88,25 @@ fun SnowballHost(
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentPin by rememberUpdatedState(pin)
 
+    // Hide an already-open return prompt when the synced shop listing is withdrawn.
+    LaunchedEffect(pin, repo, returnPrompt?.key) {
+        val key = returnPrompt?.key ?: return@LaunchedEffect
+        while (returnPrompt?.key == key) {
+            val offer = withContext(Dispatchers.IO) { runCatching { repo?.loadSnowballOffer() }.getOrNull() }
+            val prompt = returnPrompt?.takeIf { it.key == key } ?: break
+            if (offer == null) {
+                returnPrompt = null
+                break
+            }
+            if (prompt.status == SnowballReturnStatus.Ready) {
+                returnPrompt = prompt.copy(price = offer.price,
+                    canAfford = profileViewModel != null && profileViewModel.loadedProfileFor == pin &&
+                        offer.canAfford(profileViewModel.profile.coins))
+            }
+            delay(2_000)
+        }
+    }
+
     Box(
         Modifier
             .fillMaxSize()
@@ -133,13 +155,16 @@ fun SnowballHost(
                 val targetPin = cleared.returnTargetPin
                 val vm = profileViewModel
                 if (wipedOrShaken && who != null && targetPin != null && vm != null) {
-                    val canAfford = vm.loadedProfileFor == who && vm.profile.coins >= SnowballRules.RETURN_PRICE
-                    returnPrompt = SnowballReturnPromptUi(
-                        key = cleared.key,
-                        targetPin = targetPin,
-                        targetName = cleared.returnTargetName ?: "them",
-                        canAfford = canAfford
-                    )
+                    scope.launch {
+                        val offer = withContext(Dispatchers.IO) { runCatching { repo?.loadSnowballOffer() }.getOrNull() }
+                        if (offer != null && currentPin == who && vm.loadedProfileFor == who) {
+                            returnPrompt = SnowballReturnPromptUi(
+                                key = cleared.key, targetPin = targetPin,
+                                targetName = cleared.returnTargetName ?: "them",
+                                price = offer.price, canAfford = offer.canAfford(vm.profile.coins)
+                            )
+                        }
+                    }
                 }
             },
             returnPrompt = returnPrompt,
@@ -148,15 +173,23 @@ fun SnowballHost(
                 val who = pin ?: return@SnowballLayer
                 val vm = profileViewModel ?: return@SnowballLayer
                 val snowStore = store ?: return@SnowballLayer
-                if (!prompt.canAfford || prompt.status != SnowballReturnStatus.Ready) return@SnowballLayer
-                if (vm.loadedProfileFor != who || vm.profile.coins < SnowballRules.RETURN_PRICE) {
-                    returnPrompt = prompt.copy(canAfford = false)
-                    return@SnowballLayer
-                }
+                if (prompt.status != SnowballReturnStatus.Ready || vm.loadedProfileFor != who) return@SnowballLayer
                 returnPrompt = prompt.copy(status = SnowballReturnStatus.Throwing)
                 val myName = (vm.profile.displayName ?: vm.employeeDisplayName).ifBlank { who }
                 val icon = myLook.encode()
                 scope.launch {
+                    val offer = withContext(Dispatchers.IO) { runCatching { repo?.loadSnowballOffer() }.getOrNull() }
+                    if (offer == null) {
+                        returnPrompt = null
+                        return@launch
+                    }
+                    if (currentPin != who || vm.loadedProfileFor != who) return@launch
+                    if (offer.price != prompt.price || !offer.canAfford(vm.profile.coins)) {
+                        returnPrompt = prompt.copy(price = offer.price,
+                            canAfford = offer.canAfford(vm.profile.coins),
+                            message = "The shop price changed. Check the price before throwing back.")
+                        return@launch
+                    }
                     val snowball = Snowball(
                         id = UUID.randomUUID().toString(),
                         fromPin = who,
@@ -172,10 +205,11 @@ fun SnowballHost(
                             }.getOrDefault(false)
                         }
                     }
-                    val charged = ok && vm.employeeName == who &&
-                        vm.spendCoinsOnConsumable(SnowballRules.RETURN_ITEM_ID, "Snowball (Throw Back)", SnowballRules.RETURN_PRICE)
+                    if (ok && offer.price > 0 && vm.employeeName == who) {
+                        vm.spendCoinsOnConsumable(SnowballRules.RETURN_ITEM_ID, "Snowball (Throw Back)", offer.price)
+                    }
                     returnPrompt = returnPrompt?.takeIf { it.key == prompt.key }?.copy(
-                        status = if (charged) SnowballReturnStatus.Sent else SnowballReturnStatus.Failed
+                        status = if (ok) SnowballReturnStatus.Sent else SnowballReturnStatus.Failed
                     )
                 }
             },

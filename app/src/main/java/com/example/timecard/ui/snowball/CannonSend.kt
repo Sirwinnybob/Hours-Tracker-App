@@ -76,7 +76,7 @@ import kotlin.random.Random
  * hops onto the present to cheer. About six seconds at the shop tablets' 0.5x animation scale;
  * a tap anywhere skips to the end. [onFinished] runs once.
  *
- * The throw itself (writing the snowball, taking the KK) has already happened when this starts.
+ * The throw itself (writing the snowball at the confirmed shop price) has already happened when this starts.
  */
 @Composable
 fun SnowballCannonSend(
