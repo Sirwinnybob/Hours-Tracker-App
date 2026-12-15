@@ -74,6 +74,14 @@ fun StatsModal(
     viewModel: StatsViewModel,
     onDismiss: () -> Unit
 ) {
+    if (LocalTimecardColors.current.isTerminal) {
+        // Terminal: `stats` window (TerminalStats.kt). The tab bar shows it inline; this is for other ways in.
+        var rangeOpen by remember { mutableStateOf(false) }
+        com.example.timecard.ui.timesheet.terminal.TermFullWindow("stats", onDismiss) {
+            TerminalStats(viewModel, rangeOpen, { rangeOpen = true }, { rangeOpen = false }, grepRequest = 0)
+        }
+        return
+    }
     if (LocalTimecardColors.current.isRetro) {
         // Retro: "Hours Monitor" app (RetroHoursMonitor.kt, 2026-11-20 mockup).
         RetroHoursMonitor(viewModel, onDismiss)

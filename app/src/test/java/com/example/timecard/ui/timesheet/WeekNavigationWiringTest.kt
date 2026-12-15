@@ -8,11 +8,12 @@ import org.junit.Test
 
 class WeekNavigationWiringTest {
     @Test
-    fun `all three layouts offer week navigation even without a saved previous card`() {
+    fun `every layout offers week navigation even without a saved previous card`() {
         val source = SourceFiles.mainSource("com/example/timecard/ui/timesheet/TimesheetScreen.kt").readText()
         assertFalse(source.contains("if (uiState.hasPreviousWeek)"))
-        // Standard 1 + LCARS 2 (01-THIS WEEK / 02-LAST WEEK side panels) + Retro 1 (Excel sheet tabs).
-        assertEquals(4, Regex("timesheetViewModel\\.togglePrevWeek\\(\\)").findAll(source).count())
+        // Standard 1 + LCARS 2 (01-THIS WEEK / 02-LAST WEEK side panels) + Retro 1 (Excel sheet tabs)
+        // + Terminal 2 (F1 this week / F2 last week).
+        assertEquals(6, Regex("timesheetViewModel\\.togglePrevWeek\\(\\)").findAll(source).count())
         assertTrue(source.contains("LcarsPanel(\"01-THIS WEEK\""))
         assertTrue(source.contains("LcarsPanel(\"02-LAST WEEK\""))
         assertTrue(source.contains("if (!uiState.isViewingPrevious && canSwitchWeek) timesheetViewModel.togglePrevWeek()"))

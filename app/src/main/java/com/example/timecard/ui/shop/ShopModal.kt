@@ -58,6 +58,11 @@ fun ShopModal(
     shopViewModel: ShopViewModel,
     profileViewModel: ProfileViewModel
 ) {
+    if (LocalTimecardColors.current.isTerminal) {
+        // Terminal: `kkc-shop` drawn inline in the Terminal frame's shop window (TerminalShop.kt).
+        TerminalShopModal(onDismiss, shopViewModel, profileViewModel)
+        return
+    }
     if (com.example.timecard.ui.timesheet.standard.isStandardLook()) {
         // Standard theme: KKC-look shop (StandardShop.kt). LCARS and Retro keep the layout below.
         StandardShopModal(onDismiss, shopViewModel, profileViewModel)
@@ -931,6 +936,11 @@ fun SendNoteDialog(
     onDismiss: () -> Unit,
     onSend: (String, String) -> Unit
 ) {
+    if (LocalTimecardColors.current.isTerminal) {
+        // Terminal: `write <name>` popup (TerminalSendNote.kt, 2026-12-15 mockup).
+        TerminalSendNote(recipients, cost, isAnonymousMode, onDismiss, onSend)
+        return
+    }
     val colors = LocalTimecardColors.current
     var selectedRecipient by remember { mutableStateOf<EmployeeRecipient?>(null) }
     var expanded by remember { mutableStateOf(false) }

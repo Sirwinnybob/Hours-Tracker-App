@@ -314,8 +314,15 @@ fun NameCard(
     val buttonAlpha = p
 
     val resolvedShape = com.example.timecard.ui.theme.timecardShape(RoundedCornerShape(cornerRadius.dp))
-    val cardBackground = if (colors.isLcars) Color.Black else if (colors.isRetro) RetroSurface else colors.surface
-    val cardShape = if (colors.isLcars || colors.isRetro) RectangleShape else resolvedShape
+    val cardBackground = if (colors.isLcars) Color.Black else if (colors.isRetro) RetroSurface
+        // Terminal: the collapsed name is text on the status line, so the card fades out as it collapses.
+        else if (colors.isTerminal) colors.surface.copy(alpha = colors.surface.alpha * p)
+        else colors.surface
+    val cardShape = if (colors.isLcars || colors.isRetro || colors.isTerminal) RectangleShape else resolvedShape
+    // Terminal: the version for the tty1 banner.
+    val termVersion = if (colors.isTerminal) remember {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
+    } else null
 
     val activity = LocalContext.current as? android.app.Activity
 
@@ -352,7 +359,7 @@ fun NameCard(
                         translationY = titleSlideY.value
                     }
             ) {
-                Text(
+                if (colors.isTerminal) TerminalLoginBanner(termVersion, Modifier.fillMaxWidth()) else Text(
                     text = if (colors.isRetro) "/// HOURS TRACKER 1995 ///" else "Digital Timesheet",
                     fontFamily = if (colors.isRetro) VT323FontFamily else null,
                     fontSize = if (colors.isRetro) 38.sp else 32.sp,
@@ -387,7 +394,7 @@ fun NameCard(
                     .graphicsLayer {
                         translationX = flyX.value
                         translationY = flyY.value
-                        shadowElevation = if (colors.isLcars || colors.isRetro) 0f else with(density) { elevation.dp.toPx() }
+                        shadowElevation = if (colors.isLcars || colors.isRetro || colors.isTerminal) 0f else with(density) { elevation.dp.toPx() }
                         shape = cardShape
                         clip = true
                         // Entry animation
@@ -410,7 +417,18 @@ fun NameCard(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        if (isExpanded) {
+                        if (isExpanded && colors.isTerminal) {
+                            TerminalLoginField(
+                                value = collapsedText,
+                                onValueChange = { viewModel.loginInput = it },
+                                suggestions = viewModel.filteredEmployees,
+                                onPick = { name -> viewModel.loginInput = name },
+                                onSubmit = ::submitLogin,
+                                focusRequester = focusRequester,
+                                message = loginMessage,
+                                modifier = Modifier.weight(1f)
+                            )
+                        } else if (isExpanded) {
                             AutocompleteTextField(
                                 value = collapsedText,
                                 onValueChange = { viewModel.loginInput = it },
@@ -467,6 +485,19 @@ fun NameCard(
                                         maxLines = 1
                                     )
                                 }
+                            } else if (colors.isTerminal) {
+                                // Terminal frame: the name sits in the tmux status line as [ name ].
+                                Text(
+                                    text = "[ ${collapsedText.lowercase()} ]",
+                                    color = colors.accent,
+                                    fontFamily = VT323FontFamily,
+                                    fontSize = 20.sp,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier
+                                        .padding(horizontal = 6.dp)
+                                        .align(Alignment.CenterVertically)
+                                )
                             } else {
                                 Text(
                                     text = collapsedText,
@@ -483,7 +514,12 @@ fun NameCard(
                     }
 
                     // Spacer + Button collapse to 0 height when progress → 0
-                    if (p > 0.01f) {
+                    if (p > 0.01f && colors.isTerminal) {
+                        // Terminal: the message sits under the prompt; while folding away it says welcome back.
+                        if (!isExpanded) TerminalWelcome(displayName ?: collapsedText, Modifier.graphicsLayer { alpha = buttonAlpha })
+                        Spacer(modifier = Modifier.height(spacerHeight.dp))
+                        if (isExpanded) TerminalLoginEnter(::submitLogin, Modifier.graphicsLayer { alpha = buttonAlpha })
+                    } else if (p > 0.01f) {
                         loginMessage?.let { message ->
                             Text(
                                 text = message,

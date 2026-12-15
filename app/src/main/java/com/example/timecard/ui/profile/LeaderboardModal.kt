@@ -49,7 +49,7 @@ import com.example.timecard.ui.theme.LcarsAnakiwa
 import com.example.timecard.ui.theme.LocalTimecardColors
 import androidx.compose.ui.graphics.RectangleShape
 
-private fun activityEventDescription(event: ActivityEvent): String = when (event.type) {
+internal fun activityEventDescription(event: ActivityEvent): String = when (event.type) {
     "badge_earned"     -> "earned the ${event.detail} badge"
     "badge_granted"    -> "was awarded the ${event.detail} badge"
     "streak_milestone" -> "reached a ${event.detail}-day streak!"

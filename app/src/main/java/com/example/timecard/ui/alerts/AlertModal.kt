@@ -48,6 +48,11 @@ import androidx.compose.runtime.LaunchedEffect
 
 @Composable
 fun AlertModal(viewModel: AlertsViewModel) {
+    if (LocalTimecardColors.current.isTerminal) {
+        // Terminal: boxed `alert` popup over the hours screen (TerminalAlerts.kt, 2026-12-15 mockup).
+        TerminalAlertPopup(viewModel)
+        return
+    }
     val colors = LocalTimecardColors.current
     val alertColors = alertColors(colors)
     val alert = viewModel.currentAlert ?: return

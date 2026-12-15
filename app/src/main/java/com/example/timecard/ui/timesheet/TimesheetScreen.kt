@@ -38,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.setValue
@@ -147,6 +148,8 @@ fun TimesheetScreen(
     // in the LCARS frame's bottom band instead of the floating glass bar (kkcnav/KkcLcarsNav.kt).
     kkcNavBar: com.example.timecard.kkcnav.KkcNavBarPayload? = null,
     kkcRetroNavBar: com.example.timecard.kkcnav.KkcNavBarPayload? = null,
+    // Terminal theme: the KKC destinations as a status line / side pane in TerminalFrame (kkcnav/KkcTerminalNav.kt).
+    kkcTerminalNavBar: com.example.timecard.kkcnav.KkcNavBarPayload? = null,
     // Landscape launch from KKC (KKC's right rail): the standard layout leaves room on its right for
     // the glass rail (kkcnav/KkcNavRail.kt; background still runs full width under the glass), LCARS
     // puts the destination blocks in a right spine, Retro docks its taskbar on the right edge.
@@ -169,6 +172,15 @@ fun TimesheetScreen(
     var showCharts by remember { mutableStateOf(false) }
     var activeLcarsTab by remember { mutableStateOf("timesheet") }
     var activeRetroTab by remember { mutableStateOf("timesheet") }
+    var activeTermTab by remember { mutableStateOf(com.example.timecard.ui.timesheet.terminal.TermTab.Hours) }
+    var termBoardSort by remember { mutableStateOf(com.example.timecard.ui.timesheet.terminal.TermBoardSort.Week) }
+    var termBoardFeed by remember { mutableStateOf(false) }
+    var showTermHelp by remember { mutableStateOf(false) }
+    var showTermAlerts by remember { mutableStateOf(false) }
+    var termAddRowRequest by remember { mutableIntStateOf(0) }
+    var termStatsRange by remember { mutableStateOf(false) }
+    var termStatsGrep by remember { mutableIntStateOf(0) }
+    val termLog = remember(employeeId) { com.example.timecard.ui.timesheet.terminal.TerminalLog() }
     var showSnowballShortcut by remember(employeeId) { mutableStateOf(false) }
     var awaitingSnowballResult by remember(employeeId) { mutableStateOf(false) }
     val shortcutScope = rememberCoroutineScope()
@@ -439,6 +451,241 @@ fun TimesheetScreen(
                                             onSnowball = onSnowballShortcut
                                         )
                                     }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (colors.isTerminal) {
+                // ── Terminal full-frame layout ────────────────────────────────
+                // tmux-style windows, F-key bar and CRT glass (ui/timesheet/terminal/, 2026-12-15 mockups).
+                // Every window is drawn inline: hours, stats, board, goals, shop and profile (with mail).
+                val termPal = com.example.timecard.ui.timesheet.terminal.currentTermPalette()
+                val termActiveJobs = rememberActiveJobs(repository)
+                val termUserName = com.example.timecard.ui.timesheet.terminal.termUser(profileViewModel?.profile?.displayName ?: employeeDisplayName)
+                val nameForMeasure = profileViewModel?.profile?.displayName ?: employeeDisplayName
+                val canSwitchWeek = uiState.isDataLoaded && uiState.saveStatus == SaveStatus.SAVED && !uiState.isAnimatingWeekSwitch
+                val termTabs = com.example.timecard.ui.timesheet.terminal.termTabs(
+                    board = leaderboardViewModel != null,
+                    goals = challengesViewModel != null && profileViewModel != null,
+                    shop = shopViewModel != null && profileViewModel != null,
+                    profile = profileViewModel != null
+                )
+                val termTab = activeTermTab
+                val openTermTab: (com.example.timecard.ui.timesheet.terminal.TermTab) -> Unit = { tab ->
+                    when (tab) {
+                        com.example.timecard.ui.timesheet.terminal.TermTab.Stats -> statsViewModel.loadStats(com.example.timecard.domain.StatsPeriod.ThisWeek)
+                        com.example.timecard.ui.timesheet.terminal.TermTab.Board -> leaderboardViewModel?.load(employees.filter { !it.excluded }, uiState.activeWeekDate, repository)
+                        else -> {}
+                    }
+                    if (tab == com.example.timecard.ui.timesheet.terminal.TermTab.Profile) showTermAlerts = false
+                    activeTermTab = if (tab == activeTermTab) com.example.timecard.ui.timesheet.terminal.TermTab.Hours else tab
+                }
+                val backToHours = { activeTermTab = com.example.timecard.ui.timesheet.terminal.TermTab.Hours }
+                val saveLabel = when (uiState.saveStatus) {
+                    SaveStatus.SAVED -> "Save"
+                    SaveStatus.SYNCING -> "Sync"
+                    SaveStatus.ERROR -> "Err!"
+                }
+                val termKeys = when (termTab) {
+                    com.example.timecard.ui.timesheet.terminal.TermTab.Board -> com.example.timecard.ui.timesheet.terminal.termWindowKeys(
+                        snowball = onSnowballShortcut != null,
+                        extra = com.example.timecard.ui.timesheet.terminal.TermBoardSort.entries.mapIndexed { i, s ->
+                            com.example.timecard.ui.timesheet.terminal.TermKey(i + 1, s.label.replaceFirstChar { it.uppercase() }.take(5), "sort_" + s.name)
+                        } + com.example.timecard.ui.timesheet.terminal.TermKey(5, if (termBoardFeed) "Table" else "Feed", "feed")
+                    )
+                    com.example.timecard.ui.timesheet.terminal.TermTab.Shop -> com.example.timecard.ui.timesheet.terminal.termWindowKeys(snowball = onSnowballShortcut != null)
+                    com.example.timecard.ui.timesheet.terminal.TermTab.Stats -> com.example.timecard.ui.timesheet.terminal.termStatsKeys(snowball = onSnowballShortcut != null)
+                    com.example.timecard.ui.timesheet.terminal.TermTab.Goals -> com.example.timecard.ui.timesheet.terminal.termGoalsKeys(snowball = onSnowballShortcut != null)
+                    com.example.timecard.ui.timesheet.terminal.TermTab.Profile -> com.example.timecard.ui.timesheet.terminal.termProfileKeys(snowball = onSnowballShortcut != null, mail = showTermAlerts)
+                    else -> com.example.timecard.ui.timesheet.terminal.termHoursKeys(snowball = onSnowballShortcut != null).map {
+                        if (it.action == com.example.timecard.ui.timesheet.terminal.TermActions.SAVE) it.copy(label = saveLabel) else it
+                    }
+                }
+                val termDays = com.example.timecard.ui.timesheet.terminal.terminalDays(uiState)
+                val termKkcBack: (() -> Unit)? = if (launchedByKkc) { { activity?.finish() } } else null
+                val onTermKey: (com.example.timecard.ui.timesheet.terminal.TermKey) -> Unit = { key ->
+                    val A = com.example.timecard.ui.timesheet.terminal.TermActions
+                    when (key.action) {
+                        A.THIS_WEEK -> {
+                            backToHours()
+                            if (uiState.isViewingPrevious && canSwitchWeek) timesheetViewModel.togglePrevWeek()
+                        }
+                        A.LAST_WEEK -> {
+                            backToHours()
+                            if (!uiState.isViewingPrevious && canSwitchWeek) timesheetViewModel.togglePrevWeek()
+                        }
+                        A.SAVE -> { termLog.add(com.example.timecard.ui.timesheet.terminal.TermTag.INFO, "saving ..."); timesheetViewModel.saveData() }
+                        A.UNDO -> if (timesheetViewModel.canUndo()) timesheetViewModel.undo() else termLog.add(com.example.timecard.ui.timesheet.terminal.TermTag.INFO, "nothing to undo")
+                        A.REDO -> if (timesheetViewModel.canRedo()) timesheetViewModel.redo() else termLog.add(com.example.timecard.ui.timesheet.terminal.TermTag.INFO, "nothing to redo")
+                        A.ADD_ROW -> { backToHours(); termAddRowRequest++ }
+                        A.FILL -> {
+                            val day = com.example.timecard.ui.timesheet.terminal.termFillDay(termDays)
+                            if (day != null) {
+                                val d = termDays[day]
+                                timesheetViewModel.fillShopHours(day)
+                                termLog.add(com.example.timecard.ui.timesheet.terminal.TermTag.OK, "${d.label}: +${com.example.timecard.ui.timesheet.standard.formatHours(d.shortBy)} h shop")
+                            } else termLog.add(com.example.timecard.ui.timesheet.terminal.TermTag.INFO, "no short days to fill")
+                        }
+                        A.SNOWBALL -> onSnowballShortcut?.invoke()
+                        A.HELP -> showTermHelp = true
+                        A.EXIT -> if (launchedByKkc) activity?.finish() else { timesheetViewModel.logout(); onLogout() }
+                        A.BACK -> backToHours()
+                        "feed" -> termBoardFeed = !termBoardFeed
+                        "range" -> termStatsRange = true
+                        "grep" -> termStatsGrep++
+                        "goals_reload" -> if (challengesViewModel != null && profileViewModel != null) {
+                            challengesViewModel.load(employeeName = employeeId, weekDate = uiState.activeWeekDate, profile = profileViewModel.profile, repository = repository)
+                        }
+                        "profile_mail" -> showTermAlerts = true
+                        "profile_main" -> showTermAlerts = false
+                        "profile_shop" -> { showTermAlerts = false; activeTermTab = com.example.timecard.ui.timesheet.terminal.TermTab.Shop }
+                        else -> if (key.action.startsWith("period_")) {
+                            com.example.timecard.ui.timesheet.terminal.TERM_STATS_PERIODS.getOrNull(key.action.removePrefix("period_").toIntOrNull() ?: -1)?.let { statsViewModel.loadStats(it) }
+                        } else if (key.action.startsWith("sort_")) {
+                            termBoardFeed = false
+                            termBoardSort = com.example.timecard.ui.timesheet.terminal.TermBoardSort.valueOf(key.action.removePrefix("sort_"))
+                        }
+                    }
+                }
+                com.example.timecard.ui.timesheet.terminal.TerminalFrame(
+                    pal = termPal,
+                    tabs = termTabs,
+                    activeTab = termTab,
+                    onTab = openTermTab,
+                    keys = termKeys,
+                    onKey = onTermKey,
+                    animate = !kkcAnimDisabled,
+                    kkcAnimDisabled = kkcAnimDisabled,
+                    modifier = Modifier.statusBarsPadding(),
+                    onKkcBack = termKkcBack,
+                    nameSlot = {
+                        // Reserves the slot the collapsed NameCard chip animates into (same contract as LCARS / Retro).
+                        Box(
+                            modifier = Modifier
+                                .widthIn(min = if (isCompact) 100.dp else 120.dp)
+                                .height(24.dp)
+                                .onGloballyPositioned { coords ->
+                                    val pos = coords.positionInRoot()
+                                    val sz = coords.size
+                                    onNameMeasured?.invoke(
+                                        com.example.timecard.ui.login.HeaderMetrics(
+                                            x = pos.x,
+                                            centerY = pos.y + sz.height / 2f,
+                                            widthPx = sz.width.toFloat(),
+                                            heightPx = sz.height.toFloat()
+                                        )
+                                    )
+                                }
+                        ) {
+                            Text(text = nameForMeasure, fontFamily = VT323FontFamily, fontSize = 18.sp, maxLines = 1, softWrap = false, color = Color.Transparent)
+                        }
+                    },
+                    kkcBar = kkcTerminalNavBar?.takeIf { !kkcLandscapeNav }?.let { payload ->
+                        { com.example.timecard.kkcnav.KkcTerminalNavBar(payload = payload, onNavigate = onKkcNavigate) }
+                    },
+                    kkcPane = kkcTerminalNavBar?.takeIf { kkcLandscapeNav }?.let { payload ->
+                        { com.example.timecard.kkcnav.KkcTerminalNavPane(payload = payload, onNavigate = onKkcNavigate) }
+                    },
+                    helpLines = com.example.timecard.ui.timesheet.terminal.termHelpLines(termTabs, launchedByKkc),
+                    showHelp = showTermHelp,
+                    onCloseHelp = { showTermHelp = false }
+                ) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        // New in the shop: one inverse line, tap to open the shop window.
+                        val newShopItemsTerm = shopViewModel?.newSpecialItems ?: emptyList()
+                        if (newShopItemsTerm.isNotEmpty() && termTab != com.example.timecard.ui.timesheet.terminal.TermTab.Shop && profileViewModel != null) {
+                            com.example.timecard.ui.timesheet.terminal.TermButton(
+                                if (newShopItemsTerm.size == 1) "new in shop: ${newShopItemsTerm.first().title.lowercase()}" else "${newShopItemsTerm.size} new in shop",
+                                { activeTermTab = com.example.timecard.ui.timesheet.terminal.TermTab.Shop },
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                inverse = true,
+                                color = termPal.warn
+                            )
+                        }
+                        Box(modifier = Modifier.fillMaxSize().weight(1f)) {
+                            when (termTab) {
+                                com.example.timecard.ui.timesheet.terminal.TermTab.Board -> if (leaderboardViewModel != null) {
+                                    val feedEmployees = remember(employees) { employees.filter { !it.excluded } }
+                                    com.example.timecard.ui.profile.TerminalBoard(
+                                        viewModel = leaderboardViewModel,
+                                        myId = employeeId,
+                                        badgeImages = profileViewModel?.badgeImages ?: emptyMap(),
+                                        sort = termBoardSort,
+                                        onSort = { termBoardSort = it; termBoardFeed = false },
+                                        showFeed = termBoardFeed,
+                                        onLoadFeed = { leaderboardViewModel.loadFeed(feedEmployees, repository) }
+                                    )
+                                }
+                                com.example.timecard.ui.timesheet.terminal.TermTab.Shop -> if (shopViewModel != null && profileViewModel != null) {
+                                    com.example.timecard.ui.shop.ShopModal(
+                                        onDismiss = backToHours,
+                                        shopViewModel = shopViewModel,
+                                        profileViewModel = profileViewModel
+                                    )
+                                }
+                                com.example.timecard.ui.timesheet.terminal.TermTab.Stats -> com.example.timecard.ui.stats.TerminalStats(
+                                    viewModel = statsViewModel,
+                                    rangeOpen = termStatsRange,
+                                    onRangeOpen = { termStatsRange = true },
+                                    onRangeClose = { termStatsRange = false },
+                                    grepRequest = termStatsGrep
+                                )
+                                com.example.timecard.ui.timesheet.terminal.TermTab.Goals -> if (challengesViewModel != null && profileViewModel != null) {
+                                    com.example.timecard.ui.challenges.TerminalGoals(
+                                        viewModel = challengesViewModel,
+                                        weekNumber = com.example.timecard.ui.timesheet.terminal.termWeekNumber(
+                                            com.example.timecard.ui.timesheet.standard.weekStartOf(uiState.activeWeekDate)
+                                        ),
+                                        onLoad = {
+                                            challengesViewModel.load(
+                                                employeeName = employeeId,
+                                                weekDate = uiState.activeWeekDate,
+                                                profile = profileViewModel.profile,
+                                                repository = repository
+                                            )
+                                        }
+                                    )
+                                }
+                                com.example.timecard.ui.timesheet.terminal.TermTab.Profile -> if (profileViewModel != null) {
+                                    if (showTermAlerts) {
+                                        com.example.timecard.ui.alerts.TerminalMail(viewModel = alertsViewModel, user = termUserName)
+                                    } else {
+                                        com.example.timecard.ui.profile.TerminalProfile(
+                                            profileViewModel = profileViewModel,
+                                            actualName = employeeDisplayName,
+                                            user = termUserName,
+                                            themeState = themeState,
+                                            onOpenMail = { showTermAlerts = true },
+                                            onOpenShop = { activeTermTab = com.example.timecard.ui.timesheet.terminal.TermTab.Shop }
+                                        )
+                                    }
+                                }
+                                else -> {
+                                    com.example.timecard.ui.timesheet.terminal.TerminalTimesheet(
+                                        uiState = uiState,
+                                        user = termUserName,
+                                        activeJobs = termActiveJobs,
+                                        canUndo = timesheetViewModel.canUndo(),
+                                        canRedo = timesheetViewModel.canRedo(),
+                                        actions = GridActions(
+                                            onJobChange = timesheetViewModel::setJob,
+                                            onHoursChange = timesheetViewModel::setHours,
+                                            onSnapHours = timesheetViewModel::snapHours,
+                                            onFillShop = timesheetViewModel::fillShopHours,
+                                            onToggleNoLunch = timesheetViewModel::toggleNoLunch,
+                                            onAddRow = {
+                                                val index = timesheetViewModel.uiState.value.numRows
+                                                timesheetViewModel.addRow()
+                                                index
+                                            },
+                                            onUndo = timesheetViewModel::undo,
+                                            onRedo = timesheetViewModel::redo
+                                        ),
+                                        log = termLog,
+                                        onSnowball = onSnowballShortcut,
+                                        addRowRequest = termAddRowRequest
+                                    )
                                 }
                             }
                         }

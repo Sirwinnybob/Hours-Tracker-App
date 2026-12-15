@@ -46,6 +46,11 @@ fun BadgePopup(
     badgeImages: Map<String, ByteArray> = emptyMap(),
     onDismiss: () -> Unit
 ) {
+    if (LocalTimecardColors.current.isTerminal) {
+        // Terminal: typed-out box (TerminalCelebrations.kt, 2026-12-15 mockup).
+        TerminalBadgePopup(badgeId, badgeImages, onDismiss)
+        return
+    }
     val colors = LocalTimecardColors.current
     var visible by remember { mutableStateOf(false) }
 

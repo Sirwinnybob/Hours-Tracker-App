@@ -78,6 +78,20 @@ fun SettingsModal(
     friends: List<LeaderboardEntry> = emptyList(),
     myId: String? = null
 ) {
+    if (LocalTimecardColors.current.isTerminal) {
+        // Terminal: `whoami --long` (TerminalProfile.kt). The tab bar shows it inline; this is for other ways in.
+        com.example.timecard.ui.timesheet.terminal.TermFullWindow("profile", onDismiss) {
+            TerminalProfile(
+                profileViewModel = profileViewModel,
+                actualName = actualName,
+                user = com.example.timecard.ui.timesheet.terminal.termUser(profileViewModel.profile.displayName ?: actualName),
+                themeState = themeState,
+                onOpenMail = onNavigateToAlerts,
+                onOpenShop = onOpenShop
+            )
+        }
+        return
+    }
     if (com.example.timecard.ui.timesheet.standard.isStandardLook()) {
         // Standard theme: KKC-look settings (StandardSettings.kt). LCARS and Retro keep the layout below.
         StandardSettingsModal(profileViewModel, actualName, themeState, onDismiss, onNavigateToAlerts, onOpenShop)

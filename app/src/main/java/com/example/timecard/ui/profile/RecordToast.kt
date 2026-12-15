@@ -36,6 +36,11 @@ fun RecordToast(
     message: String?,
     onDismiss: () -> Unit
 ) {
+    if (com.example.timecard.ui.theme.LocalTimecardColors.current.isTerminal) {
+        // Terminal: inverse line above the F-key bar (TerminalCelebrations.kt).
+        TerminalRecordToast(message, onDismiss)
+        return
+    }
     var visible by remember { mutableStateOf(false) }
 
     LaunchedEffect(message) {
