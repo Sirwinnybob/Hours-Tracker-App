@@ -16,6 +16,7 @@ import com.example.timecard.data.model.PlayerProfile
 import com.example.timecard.data.model.Alert
 import com.google.gson.Gson
 import com.example.timecard.domain.snowball.Snowball
+import com.example.timecard.domain.snowball.SnowballIconCode
 import com.example.timecard.domain.snowball.SnowballRules
 import com.example.timecard.ui.snowball.RepositorySnowballStore
 import java.io.File
@@ -411,7 +412,7 @@ class ShopViewModel : ViewModel() {
      * first and the KK is taken only once it was delivered; the throw is logged in the purchase
      * history.
      */
-    fun throwSnowball(target: EmployeeRecipient) {
+    fun throwSnowball(target: EmployeeRecipient, look: SnowballIconCode = SnowballIconCode.Classic) {
         val vm = profileViewModel ?: return
         val repo = repository ?: return
         val cost = snowballPrice()
@@ -425,7 +426,8 @@ class ShopViewModel : ViewModel() {
                 fromPin = myPin,
                 fromName = myName,
                 thrownAt = Instant.now().toString(),
-                seed = kotlin.random.Random.nextLong()
+                seed = kotlin.random.Random.nextLong(),
+                icon = look.encode()
             )
             val ok = try {
                 withContext(Dispatchers.IO) {

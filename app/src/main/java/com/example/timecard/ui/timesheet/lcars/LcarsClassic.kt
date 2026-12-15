@@ -179,7 +179,9 @@ internal fun LcarsPill(
     shape: Shape = RoundedCornerShape(50),
     textColor: Color = Color.Black,
     enabled: Boolean = true,
-    fontSize: TextUnit = 15.sp
+    fontSize: TextUnit = 15.sp,
+    /** Drawn at the pill's left end (the themed snowball on THROW SNOWBALL). */
+    leading: (@Composable () -> Unit)? = null
 ) {
     Box(
         modifier = modifier
@@ -194,6 +196,7 @@ internal fun LcarsPill(
             maxLines = 1,
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 18.dp, bottom = 6.dp)
         )
+        if (leading != null) Box(Modifier.align(Alignment.CenterStart).padding(start = 14.dp)) { leading() }
     }
 }
 

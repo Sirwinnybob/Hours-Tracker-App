@@ -106,7 +106,7 @@ fun ThrowSnowballDialog(
                     .padding(24.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Canvas(Modifier.size(30.dp)) { drawSnowballIcon(center, size.minDimension / 2f) }
+                    ThemedSnowballIcon(Modifier.size(34.dp))
                     Spacer(Modifier.size(12.dp))
                     Text(up("Throw it at…"), fontSize = 20.sp, fontFamily = font, fontWeight = FontWeight.Bold, color = colors.textPrimary)
                 }

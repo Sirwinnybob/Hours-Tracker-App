@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
@@ -716,7 +717,15 @@ fun TimecardTheme(
     }
 
     val christmasSkin = timecardColors.christmas
-    CompositionLocalProvider(LocalTimecardColors provides timecardColors) {
+    // The snowball look this person throws (ui/snowball/SnowballIcons.kt): each theme has its own,
+    // and the plain look takes the app's accent (KKC's colours when KKC launched us).
+    val snowballIcon = com.example.timecard.domain.snowball.SnowballIconCode.forHoursTracker(
+        accentKey, timecardColors.isDark, timecardColors.accent.toArgb().toLong() and 0xFFFFFFFFL
+    )
+    CompositionLocalProvider(
+        LocalTimecardColors provides timecardColors,
+        com.example.timecard.ui.snowball.LocalSnowballIcon provides snowballIcon
+    ) {
         val typography = when {
             timecardColors.isLcars -> LcarsTypography
             timecardColors.isRetro -> RetroTypography

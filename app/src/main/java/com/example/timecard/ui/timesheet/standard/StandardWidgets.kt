@@ -192,7 +192,9 @@ internal fun PillButton(
     outlineColor: Color? = null,
     height: Dp = 40.dp,
     fontSize: Int = 14,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    /** Drawn before the label in place of [icon] (the themed snowball). */
+    leading: (@Composable () -> Unit)? = null
 ) {
     val (bg, fg) = when (kind) {
         PillKind.Filled -> look.primary to look.onPrimary
@@ -216,7 +218,7 @@ internal fun PillButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
     ) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+        if (leading != null) leading() else if (icon != null) Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
         Text(label, color = if (enabled) fg else look.empty, fontSize = fontSize.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }

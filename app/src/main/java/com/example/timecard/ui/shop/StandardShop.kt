@@ -1,5 +1,6 @@
 package com.example.timecard.ui.shop
 
+import com.example.timecard.ui.snowball.ThemedSnowballIcon
 import com.example.timecard.domain.snowball.SnowballRules
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -345,6 +346,11 @@ private fun ItemArt(look: StandardLook, item: ShopItem, imageBytes: ByteArray?, 
                 Box(Modifier.fillMaxWidth(0.6f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(accent.copy(alpha = 0.5f)))
             }
         }
+        // The snowball shows the look this person throws (their theme's snowball).
+        item.id == SnowballRules.ITEM_ID -> Box(
+            Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(look.primary.copy(alpha = if (look.isDark) 0.24f else 0.12f)),
+            contentAlignment = Alignment.Center
+        ) { ThemedSnowballIcon(Modifier.size(44.dp)) }
         else -> FunIconTile(FunIcons.shopItem(item.id), dark = look.isDark)
     }
 }

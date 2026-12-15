@@ -1,5 +1,6 @@
 package com.example.timecard.ui.shop
 
+import com.example.timecard.ui.snowball.ThemedSnowballIcon
 import com.example.timecard.domain.snowball.SnowballRules
 import android.graphics.BitmapFactory
 import androidx.compose.animation.core.LinearEasing
@@ -244,6 +245,7 @@ private fun MartRow(
             when {
                 bitmap != null -> Image(bitmap, item.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 themeKey != null -> Box(Modifier.size(34.dp).background(ACCENT_UNLOCKS.find { it.first == themeKey }?.second ?: W95.Navy).border(1.dp, W95.Black))
+                item.id == SnowballRules.ITEM_ID -> ThemedSnowballIcon(Modifier.size(38.dp))
                 else -> Text(item.icon, style = w95Text(26.sp))
             }
         }

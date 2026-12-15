@@ -22,6 +22,7 @@ import com.example.timecard.domain.snowball.Snowball
 import com.example.timecard.domain.snowball.SnowballDecision
 import com.example.timecard.domain.snowball.SnowballInbox
 import com.example.timecard.domain.snowball.SnowballRules
+import com.example.timecard.domain.snowball.SnowballIconCode
 import com.example.timecard.domain.snowball.SnowballStore
 import com.example.timecard.ui.profile.ProfileViewModel
 import com.example.timecard.ui.theme.rememberRetroMotion
@@ -62,6 +63,7 @@ fun SnowballHost(
     var showing by remember(pin) { mutableStateOf<SnowballHitUi?>(null) }
     var showingVolley by remember(pin) { mutableStateOf<List<Snowball>?>(null) }
     var returnPrompt by remember(pin) { mutableStateOf<SnowballReturnPromptUi?>(null) }
+    val myLook = LocalSnowballIcon.current
 
     fun land(volley: List<Snowball>) {
         val who = pin ?: return
@@ -74,7 +76,8 @@ fun SnowballHost(
             seeds = volley.take(SnowballRules.MAX_SPLATS).map { it.seed },
             whoGotYou = SnowballRules.whoGotYou(volley),
             returnTargetPin = target?.pin,
-            returnTargetName = target?.name
+            returnTargetName = target?.name,
+            icons = SnowballIconCode.forVolley(volley.map { it.icon })
         )
     }
 
@@ -151,13 +154,15 @@ fun SnowballHost(
                 }
                 returnPrompt = prompt.copy(status = SnowballReturnStatus.Throwing)
                 val myName = (vm.profile.displayName ?: vm.employeeDisplayName).ifBlank { who }
+                val icon = myLook.encode()
                 scope.launch {
                     val snowball = Snowball(
                         id = UUID.randomUUID().toString(),
                         fromPin = who,
                         fromName = myName,
                         thrownAt = Instant.now().toString(),
-                        seed = Random.nextLong()
+                        seed = Random.nextLong(),
+                        icon = icon
                     )
                     val ok = lock.withLock {
                         withContext(Dispatchers.IO) {

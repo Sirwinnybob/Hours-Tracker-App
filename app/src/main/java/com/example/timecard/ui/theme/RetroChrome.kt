@@ -139,7 +139,9 @@ fun RetroButton(
     backgroundColor: Color = RetroSurface,
     textColor: Color = RetroTextPrimary,
     isSelected: Boolean = false,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    /** Drawn before the label in place of [icon] (the themed snowball). */
+    leading: (@Composable () -> Unit)? = null
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -163,7 +165,9 @@ fun RetroButton(
             horizontalArrangement = Arrangement.Center
         ) {
             val pixelIcon = icon?.let { RetroIcon.fromEmoji(it) }
-            if (pixelIcon != null) {
+            if (leading != null) {
+                Box(Modifier.padding(end = 6.dp)) { leading() }
+            } else if (pixelIcon != null) {
                 RetroPixelIcon(
                     icon = pixelIcon,
                     modifier = Modifier.padding(end = 6.dp),
