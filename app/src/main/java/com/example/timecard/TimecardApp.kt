@@ -153,6 +153,7 @@ fun TimecardApp(
         // first (continuing KKC's bar), then turns into the LCARS band once the window fade-in is done.
         val kkcIsLcars = kkcNavSource == KkcNavBarSource.Lcars
         val kkcIsRetro = kkcNavSource == KkcNavBarSource.Retro
+        val kkcIsTerminal = kkcNavSource == KkcNavBarSource.Terminal
         // KKC's landscape rule (KkcNavRail.kt): the glass bar becomes a right-edge rail and the
         // timesheet leaves room on its right instead of the bar floating at the bottom.
         val kkcLandscapeRail = kkcNavBar != null && rememberKkcLandscapeRail()
@@ -436,6 +437,7 @@ fun TimecardApp(
                         launchedByKkc = launchedByKkc,
                         kkcNavBar = if (kkcNavSource == KkcNavBarSource.Lcars && kkcShownLcars) kkcNavBar else null,
                         kkcRetroNavBar = if (kkcIsRetro) kkcNavBar else null,
+                        kkcTerminalNavBar = if (kkcIsTerminal) kkcNavBar else null,
                         kkcLandscapeNav = kkcLandscapeRail,
                         // Standard layout colors: KKC's theme when no HT theme is equipped (same rule as the navbar).
                         standardLook = standardLookSource(
@@ -560,7 +562,8 @@ fun TimecardApp(
             //   navigation/KkcNavBarContract.kt + KkcNavBarPayloadBuilder.kt → KkcNavBarContract.kt
             // Layout, glass and animation are KKC's; COLORS follow kkcNavBarSource (KkcNavBarStyle.kt, HT-only):
             // standard HT theme → KKC's light/dark set for HT's effective mode (colors.isDark, live);
-            // equipped HT theme → that theme's colors; LCARS → LCARS band (KkcLcarsNav.kt), no glass bar.
+            // equipped HT theme → that theme's colors; LCARS → LCARS band (KkcLcarsNav.kt), no glass bar;
+            // Retro → taskbar (KkcRetroNav.kt); Terminal → status line / side pane (KkcTerminalNav.kt).
             // Any change to the KKC files above must be copied here in the same session; any contract
             // change bumps VERSION in both repos. Full rules: Hours Tracker AGENTS.md "KKC navbar mirror".
             // Fallback "← KKC" buttons (TimesheetScreen.kt, NameCard.kt) are intentionally kept.
@@ -597,6 +600,16 @@ fun TimecardApp(
                     }
                 }
 
+                // Terminal status line / side pane: login card / no employee only — TerminalFrame carries its own.
+                if (kkcIsTerminal && (loggedInEmployee == null || isExpanded)) {
+                    com.example.timecard.kkcnav.KkcTerminalNavStandalone(
+                        payload = kkcNavBar,
+                        onNavigate = kkcOnNavigate,
+                        landscape = kkcLandscapeRail,
+                        modifier = Modifier.align(if (kkcLandscapeRail) Alignment.CenterEnd else Alignment.BottomCenter)
+                    )
+                }
+
                 val glassStyle = if (!kkcIsLcars) {
                     val scheme = MaterialTheme.colorScheme
                     kkcNavBarStyle(
@@ -630,7 +643,7 @@ fun TimecardApp(
                 // Landscape: KKC's right-edge rail (KkcNavRail.kt) instead of the bottom bar; it slides
                 // sideways. LCARS / Retro keep their own bottom bars in both orientations.
                 AnimatedVisibility(
-                    visible = !kkcShownLcars && !kkcRetractingNow && !kkcIsRetro,
+                    visible = !kkcShownLcars && !kkcRetractingNow && !kkcIsRetro && !kkcIsTerminal,
                     modifier = Modifier.align(if (kkcLandscapeRail) Alignment.CenterEnd else Alignment.BottomCenter),
                     enter = if (!kkcAnimate) EnterTransition.None
                     else if (kkcLandscapeRail) {

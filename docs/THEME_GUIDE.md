@@ -10,7 +10,9 @@ Everything lives in `app/src/main/java/com/example/timecard/ui/theme/`:
 - `Theme.kt` - `TimecardColors`, the per-theme color sets, the accent-key registry
   (`accentColorFor`, `ACCENT_UNLOCKS`), and `TimecardTheme()`, which picks the final colors.
 - `KkcThemeFollow.kt` - the "no theme equipped, follow KKCSheetTracker" re-tint.
-- `Lcars*.kt`, `Retro*.kt` - chrome for the two full-chrome themes (LCARS, Retro).
+- `Lcars*.kt`, `Retro*.kt` - chrome for the two full-chrome themes (LCARS, Retro). The terminal (`hacker`)
+  layout lives in `ui/timesheet/terminal/` (`TerminalFrame`, `TerminalTimesheet`) plus `TerminalShop.kt`,
+  `TerminalBoard.kt`, `TerminalSnowballThrow.kt` and `kkcnav/KkcTerminalNav.kt`.
 
 ## How a theme is chosen
 
@@ -55,7 +57,7 @@ Current accent keys: `orange` (Sunrise), `purple`/`midnight` (Twilight/Midnight)
 
 - **KKC navbar mirror** - an equipped theme colors the mirrored KKC navbar from its own colors
   (`kkcNavColorsFromHt`: accent, `textSecondary`, hover pill, surface, error), never bold mode.
-  LCARS and Retro replace the bar entirely. See "KKC navbar mirror" in `AGENTS.md`.
+  LCARS, Retro and Terminal replace the bar entirely. See "KKC navbar mirror" in `AGENTS.md`.
 - **Launch accent cache** - `LaunchAccentCache` remembers the equipped theme so the next launch
   from KKC opens with the right look before the profile loads.
 - **Typography and shape** - LCARS, Retro and terminal (Hacker) themes swap typography and use

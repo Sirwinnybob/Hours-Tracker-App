@@ -314,7 +314,10 @@ fun NameCard(
     val buttonAlpha = p
 
     val resolvedShape = com.example.timecard.ui.theme.timecardShape(RoundedCornerShape(cornerRadius.dp))
-    val cardBackground = if (colors.isLcars) Color.Black else if (colors.isRetro) RetroSurface else colors.surface
+    val cardBackground = if (colors.isLcars) Color.Black else if (colors.isRetro) RetroSurface
+        // Terminal: the collapsed name is text on the status line, so the card fades out as it collapses.
+        else if (colors.isTerminal) colors.surface.copy(alpha = colors.surface.alpha * p)
+        else colors.surface
     val cardShape = if (colors.isLcars || colors.isRetro) RectangleShape else resolvedShape
 
     val activity = LocalContext.current as? android.app.Activity
@@ -467,6 +470,19 @@ fun NameCard(
                                         maxLines = 1
                                     )
                                 }
+                            } else if (colors.isTerminal) {
+                                // Terminal frame: the name sits in the tmux status line as [ name ].
+                                Text(
+                                    text = "[ ${collapsedText.lowercase()} ]",
+                                    color = colors.accent,
+                                    fontFamily = VT323FontFamily,
+                                    fontSize = 20.sp,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier
+                                        .padding(horizontal = 6.dp)
+                                        .align(Alignment.CenterVertically)
+                                )
                             } else {
                                 Text(
                                     text = collapsedText,

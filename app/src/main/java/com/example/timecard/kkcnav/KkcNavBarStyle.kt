@@ -11,8 +11,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import com.example.timecard.ui.theme.accentColorFor
 
-/** Where the mirrored bar's colors come from (Lcars and Retro replace the glass bar with their own bar). */
-internal enum class KkcNavBarSource { KkcTheme, HoursTrackerTheme, Lcars, Retro }
+/** Where the mirrored bar's colors come from (Lcars, Retro and Terminal replace the glass bar with their own bar). */
+internal enum class KkcNavBarSource { KkcTheme, HoursTrackerTheme, Lcars, Retro, Terminal }
 
 /**
  * Standard Hours Tracker theme (no immersive theme equipped) → KKC's theme colors.
@@ -22,6 +22,8 @@ internal enum class KkcNavBarSource { KkcTheme, HoursTrackerTheme, Lcars, Retro 
 internal fun kkcNavBarSource(accentKey: String?): KkcNavBarSource = when {
     accentKey == "lcars" -> KkcNavBarSource.Lcars
     accentKey == "retro" -> KkcNavBarSource.Retro
+    // Terminal ("hacker") draws its own status line / side pane (KkcTerminalNav.kt), like Retro's taskbar.
+    accentKey == "hacker" -> KkcNavBarSource.Terminal
     accentKey != null && accentColorFor(accentKey) != null -> KkcNavBarSource.HoursTrackerTheme
     else -> KkcNavBarSource.KkcTheme
 }

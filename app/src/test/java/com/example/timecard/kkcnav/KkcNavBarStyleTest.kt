@@ -48,7 +48,7 @@ class KkcNavBarStyleTest {
 
     @Test
     fun equippedHoursTrackerThemeUsesHoursTrackerColors() {
-        listOf("orange", "purple", "teal", "gold", "red", "hacker", "sunset", "midnight", "ocean", "starwars", "silentnight", "sweater", "oregonrain").forEach {
+        listOf("orange", "purple", "teal", "gold", "red", "sunset", "midnight", "ocean", "starwars", "silentnight", "sweater", "oregonrain").forEach {
             assertEquals(it, KkcNavBarSource.HoursTrackerTheme, kkcNavBarSource(it))
         }
     }
@@ -61,6 +61,11 @@ class KkcNavBarStyleTest {
     @Test
     fun retroGetsItsOwnTaskbar() {
         assertEquals(KkcNavBarSource.Retro, kkcNavBarSource("retro"))
+    }
+
+    @Test
+    fun terminalGetsItsOwnStatusLine() {
+        assertEquals(KkcNavBarSource.Terminal, kkcNavBarSource("hacker"))
     }
 
     @Test

@@ -58,6 +58,11 @@ fun ShopModal(
     shopViewModel: ShopViewModel,
     profileViewModel: ProfileViewModel
 ) {
+    if (LocalTimecardColors.current.isTerminal) {
+        // Terminal: `kkc-shop` drawn inline in the Terminal frame's shop window (TerminalShop.kt).
+        TerminalShopModal(onDismiss, shopViewModel, profileViewModel)
+        return
+    }
     if (com.example.timecard.ui.timesheet.standard.isStandardLook()) {
         // Standard theme: KKC-look shop (StandardShop.kt). LCARS and Retro keep the layout below.
         StandardShopModal(onDismiss, shopViewModel, profileViewModel)

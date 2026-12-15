@@ -84,6 +84,15 @@ fun ThrowSnowballDialog(
     }
 
     Dialog(onDismissRequest = { if (!thrown) onDismiss() }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        if (colors.isTerminal && !thrown) {
+            // Terminal theme: a shell prompt picker, then the same cannon send (TerminalSnowballThrow.kt).
+            TerminalThrowPanel(
+                coworkers = coworkers, cost = cost, canAfford = canAfford, motionOn = motion,
+                onDismiss = onDismiss, onThrow = onThrow,
+                onLaunched = { name -> sentTo = name; thrown = true }
+            )
+            return@Dialog
+        }
         if (thrown) {
             // The send: an elf loads the cannon, hides behind a present and fires it off the top of the screen.
             if (motion) SnowballCannonSend(targetName = sentTo, upperCase = lcars, onFinished = onDismiss)
