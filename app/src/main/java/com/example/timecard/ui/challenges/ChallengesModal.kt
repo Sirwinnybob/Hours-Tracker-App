@@ -46,6 +46,11 @@ fun ChallengesModal(
     onLoad: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    if (LocalTimecardColors.current.isTerminal) {
+        // Terminal: `goals` checklist (TerminalGoals.kt). The tab bar shows it inline; this is for other ways in.
+        com.example.timecard.ui.timesheet.terminal.TermFullWindow("goals", onDismiss) { TerminalGoals(viewModel, weekNumber = "", onLoad = onLoad) }
+        return
+    }
     if (LocalTimecardColors.current.isRetro) {
         // Retro: "Weekly Challenges Setup" wizard (RetroChallengesSetup.kt, 2026-11-20 mockup).
         RetroChallengesSetup(viewModel, onLoad, onDismiss)

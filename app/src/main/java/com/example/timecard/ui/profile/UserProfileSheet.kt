@@ -51,6 +51,11 @@ fun UserProfileSheet(
     badgeImages: Map<String, ByteArray>,
     onDismiss: () -> Unit
 ) {
+    if (LocalTimecardColors.current.isTerminal) {
+        // Terminal: `finger <name>` popup (TerminalPersonSheet.kt, 2026-12-15 mockup).
+        TerminalPersonSheet(entry, badgeImages, onDismiss)
+        return
+    }
     val colors = LocalTimecardColors.current
     val scrollState = rememberScrollState()
     val earnedBadges = BadgeEngine.ALL_BADGES.filter { def -> (entry.badges[def.id] ?: 0) > 0 }

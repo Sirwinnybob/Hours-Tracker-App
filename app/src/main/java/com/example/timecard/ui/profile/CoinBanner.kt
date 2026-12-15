@@ -29,8 +29,14 @@ fun CoinBanner(
     coinsEarned: Int?,
     streakBonus: Int = 0,
     streakMultiplier: Double = 1.0,
+    wallet: Int? = null,
     onDismiss: () -> Unit
 ) {
+    if (com.example.timecard.ui.theme.LocalTimecardColors.current.isTerminal) {
+        // Terminal: strip under the tab bar with a counting wallet (TerminalCelebrations.kt).
+        TerminalCoinBanner(coinsEarned, streakBonus, streakMultiplier, wallet, onDismiss)
+        return
+    }
     val visible = coinsEarned != null
 
     LaunchedEffect(visible) {

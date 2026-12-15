@@ -64,6 +64,11 @@ fun ConfettiBurst(
     onDone: () -> Unit
 ) {
     if (!trigger) return
+    if (com.example.timecard.ui.theme.LocalTimecardColors.current.isTerminal) {
+        // Terminal: ASCII characters falling down the columns (TerminalCelebrations.kt).
+        TerminalConfetti(onDone)
+        return
+    }
 
     val progress = remember { Animatable(0f) }
     val particles = remember { generateParticles(90) }

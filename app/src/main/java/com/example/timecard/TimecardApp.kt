@@ -497,6 +497,7 @@ fun TimecardApp(
                 coinsEarned = profileViewModel.recentCoinsEarned,
                 streakBonus = profileViewModel.recentStreakBonus,
                 streakMultiplier = profileViewModel.recentStreakMultiplier,
+                wallet = profileViewModel.profile.coins,
                 onDismiss = { profileViewModel.dismissCoinsEarned() }
             )
             RecordToast(

@@ -936,6 +936,11 @@ fun SendNoteDialog(
     onDismiss: () -> Unit,
     onSend: (String, String) -> Unit
 ) {
+    if (LocalTimecardColors.current.isTerminal) {
+        // Terminal: `write <name>` popup (TerminalSendNote.kt, 2026-12-15 mockup).
+        TerminalSendNote(recipients, cost, isAnonymousMode, onDismiss, onSend)
+        return
+    }
     val colors = LocalTimecardColors.current
     var selectedRecipient by remember { mutableStateOf<EmployeeRecipient?>(null) }
     var expanded by remember { mutableStateOf(false) }

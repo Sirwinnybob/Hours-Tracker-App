@@ -11,8 +11,13 @@ Everything lives in `app/src/main/java/com/example/timecard/ui/theme/`:
   (`accentColorFor`, `ACCENT_UNLOCKS`), and `TimecardTheme()`, which picks the final colors.
 - `KkcThemeFollow.kt` - the "no theme equipped, follow KKCSheetTracker" re-tint.
 - `Lcars*.kt`, `Retro*.kt` - chrome for the two full-chrome themes (LCARS, Retro). The terminal (`hacker`)
-  layout lives in `ui/timesheet/terminal/` (`TerminalFrame`, `TerminalTimesheet`) plus `TerminalShop.kt`,
-  `TerminalBoard.kt`, `TerminalSnowballThrow.kt` and `kkcnav/KkcTerminalNav.kt`.
+  layout lives in `ui/timesheet/terminal/` (`TerminalFrame`, `TerminalTimesheet`, `TerminalDialogs` for the
+  boxed popups, `TerminalScreensModel` for the plain text rules) plus `TerminalShop.kt`, `TerminalBoard.kt`,
+  `TerminalStats.kt`, `TerminalGoals.kt`, `TerminalProfile.kt`, `TerminalAlerts.kt` (mail and the alert popup),
+  `TerminalPersonSheet.kt`, `TerminalSendNote.kt`, `TerminalCelebrations.kt` (confetti, badge, coins, record),
+  `TerminalLogin.kt`, `TerminalSnowballThrow.kt` and `kkcnav/KkcTerminalNav.kt`. Every window is drawn inline
+  in the frame; each shared screen (StatsModal, AlertModal, BadgePopup, ...) starts with an `isTerminal` early
+  return to its terminal version, so other ways in get the same look.
 
 ## How a theme is chosen
 

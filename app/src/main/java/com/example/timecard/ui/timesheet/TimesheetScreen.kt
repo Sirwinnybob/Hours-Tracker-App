@@ -178,6 +178,8 @@ fun TimesheetScreen(
     var showTermHelp by remember { mutableStateOf(false) }
     var showTermAlerts by remember { mutableStateOf(false) }
     var termAddRowRequest by remember { mutableIntStateOf(0) }
+    var termStatsRange by remember { mutableStateOf(false) }
+    var termStatsGrep by remember { mutableIntStateOf(0) }
     val termLog = remember(employeeId) { com.example.timecard.ui.timesheet.terminal.TerminalLog() }
     var showSnowballShortcut by remember(employeeId) { mutableStateOf(false) }
     var awaitingSnowballResult by remember(employeeId) { mutableStateOf(false) }
@@ -457,7 +459,7 @@ fun TimesheetScreen(
             } else if (colors.isTerminal) {
                 // ── Terminal full-frame layout ────────────────────────────────
                 // tmux-style windows, F-key bar and CRT glass (ui/timesheet/terminal/, 2026-12-15 mockups).
-                // Hours, board and shop are drawn inline; stats, goals and profile open their usual screens.
+                // Every window is drawn inline: hours, stats, board, goals, shop and profile (with mail).
                 val termPal = com.example.timecard.ui.timesheet.terminal.currentTermPalette()
                 val termActiveJobs = rememberActiveJobs(repository)
                 val termUserName = com.example.timecard.ui.timesheet.terminal.termUser(profileViewModel?.profile?.displayName ?: employeeDisplayName)
@@ -476,6 +478,7 @@ fun TimesheetScreen(
                         com.example.timecard.ui.timesheet.terminal.TermTab.Board -> leaderboardViewModel?.load(employees.filter { !it.excluded }, uiState.activeWeekDate, repository)
                         else -> {}
                     }
+                    if (tab == com.example.timecard.ui.timesheet.terminal.TermTab.Profile) showTermAlerts = false
                     activeTermTab = if (tab == activeTermTab) com.example.timecard.ui.timesheet.terminal.TermTab.Hours else tab
                 }
                 val backToHours = { activeTermTab = com.example.timecard.ui.timesheet.terminal.TermTab.Hours }
@@ -492,6 +495,9 @@ fun TimesheetScreen(
                         } + com.example.timecard.ui.timesheet.terminal.TermKey(5, if (termBoardFeed) "Table" else "Feed", "feed")
                     )
                     com.example.timecard.ui.timesheet.terminal.TermTab.Shop -> com.example.timecard.ui.timesheet.terminal.termWindowKeys(snowball = onSnowballShortcut != null)
+                    com.example.timecard.ui.timesheet.terminal.TermTab.Stats -> com.example.timecard.ui.timesheet.terminal.termStatsKeys(snowball = onSnowballShortcut != null)
+                    com.example.timecard.ui.timesheet.terminal.TermTab.Goals -> com.example.timecard.ui.timesheet.terminal.termGoalsKeys(snowball = onSnowballShortcut != null)
+                    com.example.timecard.ui.timesheet.terminal.TermTab.Profile -> com.example.timecard.ui.timesheet.terminal.termProfileKeys(snowball = onSnowballShortcut != null, mail = showTermAlerts)
                     else -> com.example.timecard.ui.timesheet.terminal.termHoursKeys(snowball = onSnowballShortcut != null).map {
                         if (it.action == com.example.timecard.ui.timesheet.terminal.TermActions.SAVE) it.copy(label = saveLabel) else it
                     }
@@ -526,7 +532,17 @@ fun TimesheetScreen(
                         A.EXIT -> if (launchedByKkc) activity?.finish() else { timesheetViewModel.logout(); onLogout() }
                         A.BACK -> backToHours()
                         "feed" -> termBoardFeed = !termBoardFeed
-                        else -> if (key.action.startsWith("sort_")) {
+                        "range" -> termStatsRange = true
+                        "grep" -> termStatsGrep++
+                        "goals_reload" -> if (challengesViewModel != null && profileViewModel != null) {
+                            challengesViewModel.load(employeeName = employeeId, weekDate = uiState.activeWeekDate, profile = profileViewModel.profile, repository = repository)
+                        }
+                        "profile_mail" -> showTermAlerts = true
+                        "profile_main" -> showTermAlerts = false
+                        "profile_shop" -> { showTermAlerts = false; activeTermTab = com.example.timecard.ui.timesheet.terminal.TermTab.Shop }
+                        else -> if (key.action.startsWith("period_")) {
+                            com.example.timecard.ui.timesheet.terminal.TERM_STATS_PERIODS.getOrNull(key.action.removePrefix("period_").toIntOrNull() ?: -1)?.let { statsViewModel.loadStats(it) }
+                        } else if (key.action.startsWith("sort_")) {
                             termBoardFeed = false
                             termBoardSort = com.example.timecard.ui.timesheet.terminal.TermBoardSort.valueOf(key.action.removePrefix("sort_"))
                         }
@@ -608,8 +624,44 @@ fun TimesheetScreen(
                                         profileViewModel = profileViewModel
                                     )
                                 }
+                                com.example.timecard.ui.timesheet.terminal.TermTab.Stats -> com.example.timecard.ui.stats.TerminalStats(
+                                    viewModel = statsViewModel,
+                                    rangeOpen = termStatsRange,
+                                    onRangeOpen = { termStatsRange = true },
+                                    onRangeClose = { termStatsRange = false },
+                                    grepRequest = termStatsGrep
+                                )
+                                com.example.timecard.ui.timesheet.terminal.TermTab.Goals -> if (challengesViewModel != null && profileViewModel != null) {
+                                    com.example.timecard.ui.challenges.TerminalGoals(
+                                        viewModel = challengesViewModel,
+                                        weekNumber = com.example.timecard.ui.timesheet.terminal.termWeekNumber(
+                                            com.example.timecard.ui.timesheet.standard.weekStartOf(uiState.activeWeekDate)
+                                        ),
+                                        onLoad = {
+                                            challengesViewModel.load(
+                                                employeeName = employeeId,
+                                                weekDate = uiState.activeWeekDate,
+                                                profile = profileViewModel.profile,
+                                                repository = repository
+                                            )
+                                        }
+                                    )
+                                }
+                                com.example.timecard.ui.timesheet.terminal.TermTab.Profile -> if (profileViewModel != null) {
+                                    if (showTermAlerts) {
+                                        com.example.timecard.ui.alerts.TerminalMail(viewModel = alertsViewModel, user = termUserName)
+                                    } else {
+                                        com.example.timecard.ui.profile.TerminalProfile(
+                                            profileViewModel = profileViewModel,
+                                            actualName = employeeDisplayName,
+                                            user = termUserName,
+                                            themeState = themeState,
+                                            onOpenMail = { showTermAlerts = true },
+                                            onOpenShop = { activeTermTab = com.example.timecard.ui.timesheet.terminal.TermTab.Shop }
+                                        )
+                                    }
+                                }
                                 else -> {
-                                    // Hours stays drawn under the stats / goals / profile screens.
                                     com.example.timecard.ui.timesheet.terminal.TerminalTimesheet(
                                         uiState = uiState,
                                         user = termUserName,
@@ -638,38 +690,6 @@ fun TimesheetScreen(
                             }
                         }
                     }
-                }
-                // Stats, goals and profile: their own screens (dialog windows) in the Terminal colors.
-                when (termTab) {
-                    com.example.timecard.ui.timesheet.terminal.TermTab.Stats -> StatsModal(viewModel = statsViewModel, onDismiss = backToHours)
-                    com.example.timecard.ui.timesheet.terminal.TermTab.Goals -> if (challengesViewModel != null && profileViewModel != null) {
-                        com.example.timecard.ui.challenges.ChallengesModal(
-                            viewModel = challengesViewModel,
-                            onLoad = {
-                                challengesViewModel.load(
-                                    employeeName = employeeId,
-                                    weekDate = uiState.activeWeekDate,
-                                    profile = profileViewModel.profile,
-                                    repository = repository
-                                )
-                            },
-                            onDismiss = backToHours
-                        )
-                    }
-                    com.example.timecard.ui.timesheet.terminal.TermTab.Profile -> if (profileViewModel != null) {
-                        if (showTermAlerts) {
-                            PastAlertsModal(viewModel = alertsViewModel, onDismiss = { showTermAlerts = false })
-                        } else {
-                            com.example.timecard.ui.profile.SettingsModal(
-                                profileViewModel = profileViewModel,
-                                actualName = employeeDisplayName,
-                                onDismiss = backToHours,
-                                onNavigateToAlerts = { showTermAlerts = true },
-                                onOpenShop = { activeTermTab = com.example.timecard.ui.timesheet.terminal.TermTab.Shop }
-                            )
-                        }
-                    }
-                    else -> {}
                 }
             } else if (colors.isRetro) {
                 // ── Retro full-frame layout ───────────────────────────

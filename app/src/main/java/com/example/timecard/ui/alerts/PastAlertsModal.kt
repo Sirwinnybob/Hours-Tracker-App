@@ -51,6 +51,11 @@ fun PastAlertsModal(
     viewModel: AlertsViewModel,
     onDismiss: () -> Unit
 ) {
+    if (LocalTimecardColors.current.isTerminal) {
+        // Terminal: `mail` window (TerminalAlerts.kt). The tab bar shows it inline; this is for other ways in.
+        com.example.timecard.ui.timesheet.terminal.TermFullWindow("mail", onDismiss) { TerminalMail(viewModel, user = "you") }
+        return
+    }
     if (LocalTimecardColors.current.isRetro) {
         // Retro: "KKC Mail" (RetroMail.kt, 2026-11-20 mockup).
         RetroMail(viewModel, onDismiss)

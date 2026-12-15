@@ -258,7 +258,7 @@ fun termHelpLines(tabs: List<TermTab>, launchedByKkc: Boolean): List<String> = b
     tabs.forEachIndexed { i, t ->
         add("  $i:${t.label}  " + when (t) {
             TermTab.Hours -> "your week: type hours, pick jobs"
-            TermTab.Stats -> "charts and totals"
+            TermTab.Stats -> "totals, jobs, hours by day, job search"
             TermTab.Board -> "leaderboard (tap a person for their profile)"
             TermTab.Goals -> "this week's challenges"
             TermTab.Shop -> "spend KK"
@@ -272,4 +272,6 @@ fun termHelpLines(tabs: List<TermTab>, launchedByKkc: Boolean): List<String> = b
     add("  F8 throw a snowball (while they are in the shop)")
     add("  F10 " + if (launchedByKkc) "back to KKC" else "log out")
     add("on the board: F1-F4 sort, F5 activity feed, F10 back")
+    add("in stats: F1-F5 period, F6 date range, F7 job search")
+    add("in goals: F1 reload · in profile: F1 mail, F2 shop")
 }
