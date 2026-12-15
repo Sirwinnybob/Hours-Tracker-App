@@ -69,7 +69,12 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
 import android.graphics.BitmapFactory
+import android.widget.Toast
 import com.example.timecard.ui.shop.ShopViewModel
+import com.example.timecard.ui.shop.ShopThrowSnowball
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -163,6 +168,25 @@ fun TimesheetScreen(
     var showCharts by remember { mutableStateOf(false) }
     var activeLcarsTab by remember { mutableStateOf("timesheet") }
     var activeRetroTab by remember { mutableStateOf("timesheet") }
+    var showSnowballShortcut by remember(employeeId) { mutableStateOf(false) }
+    var awaitingSnowballResult by remember(employeeId) { mutableStateOf(false) }
+    val shortcutScope = rememberCoroutineScope()
+    val shortcutContext = LocalContext.current
+
+    LaunchedEffect(employeeId, shopViewModel) {
+        while (shopViewModel != null) {
+            runCatching { shopViewModel.refreshSnowballShortcut() }
+            delay(30_000)
+        }
+    }
+    val snowballResult = shopViewModel?.limitedClaimResult
+    LaunchedEffect(snowballResult, awaitingSnowballResult) {
+        if (awaitingSnowballResult && snowballResult != null) {
+            Toast.makeText(shortcutContext, snowballResult, Toast.LENGTH_LONG).show()
+            shopViewModel?.dismissLimitedClaimResult()
+            awaitingSnowballResult = false
+        }
+    }
 
     LaunchedEffect(employeeId) {
         timesheetViewModel.initialize(employeeId, repository)
@@ -172,6 +196,11 @@ fun TimesheetScreen(
 
     // Dialogs (Settings, Shop, Stats…) are separate windows; give them the same standard-layout colors.
     androidx.compose.runtime.CompositionLocalProvider(com.example.timecard.ui.timesheet.standard.LocalStandardLook provides (standardLook ?: currentStandardLook())) {
+    if (showSnowballShortcut && shopViewModel != null) {
+        ShopThrowSnowball(shopViewModel, onThrowStarted = { awaitingSnowballResult = true }) {
+            showSnowballShortcut = false
+        }
+    }
     NavHost(navController = navController, startDestination = "main", modifier = Modifier.fillMaxSize()) {
         composable("main") {
             val isCompact = remember(screenWidth) { screenWidth < 900 }
@@ -907,6 +936,20 @@ fun TimesheetScreen(
                                 ),
                                 shopLabel = shopLabel,
                                 onShop = { navController.navigate("shop") },
+                                onSnowball = if (shopViewModel?.snowballShortcut != null) ({
+                                    shortcutScope.launch {
+                                        runCatching { shopViewModel.refreshSnowballShortcut() }
+                                            .onSuccess {
+                                                if (shopViewModel.snowballShortcut != null) {
+                                                    shopViewModel.dismissLimitedClaimResult()
+                                                    showSnowballShortcut = true
+                                                } else {
+                                                    Toast.makeText(shortcutContext, "Snowballs are no longer in the shop.", Toast.LENGTH_SHORT).show()
+                                                }
+                                            }
+                                            .onFailure { Toast.makeText(shortcutContext, "Couldn't check the shop. Try again.", Toast.LENGTH_SHORT).show() }
+                                    }
+                                }) else null,
                                 onStats = openStats,
                                 // The KKC glass bar floats over the bottom in portrait; leave room to scroll past it.
                                 bottomPadding = if (launchedByKkc && !kkcLandscapeNav) 112.dp else 24.dp,

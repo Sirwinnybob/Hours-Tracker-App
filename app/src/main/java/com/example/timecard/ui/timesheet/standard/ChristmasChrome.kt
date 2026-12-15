@@ -627,7 +627,7 @@ private fun CountdownArt(skin: ChristmasSkin, modifier: Modifier) {
 
 /** The Shop as a card (Kustom Kash balance and a button), named for the season. */
 @Composable
-internal fun ChristmasShopCard(look: StandardLook, skin: ChristmasSkin, coins: Int, onShop: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ChristmasShopCard(look: StandardLook, skin: ChristmasSkin, coins: Int, onShop: () -> Unit, onSnowball: (() -> Unit)?, modifier: Modifier = Modifier) {
     SectionCard(look, modifier) {
         SectionTitle(look, if (skin == ChristmasSkin.SilentNight) "The Gift Shop" else "Stocking Stuffers")
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -648,6 +648,9 @@ internal fun ChristmasShopCard(look: StandardLook, skin: ChristmasSkin, coins: I
             Text("Kustom Kash", color = look.text2, fontSize = 14.sp, maxLines = 1)
         }
         PillButton("Open the shop", look, onShop, modifier = Modifier.fillMaxWidth(), kind = PillKind.Filled, icon = HoursIcons.Shop, height = 44.dp, fontSize = 15)
+        if (onSnowball != null) {
+            PillButton("Throw Snowball", look, onSnowball, modifier = Modifier.fillMaxWidth(), height = 44.dp, fontSize = 15)
+        }
     }
 }
 

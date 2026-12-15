@@ -58,10 +58,11 @@ internal fun StandardTimesheetBody(
     actions: GridActions,
     shopLabel: String?,
     onShop: () -> Unit,
+    onSnowball: (() -> Unit)?,
     onStats: () -> Unit,
     bottomPadding: Dp,
     modifier: Modifier = Modifier,
-    /** Christmas themes only: Kustom Kash for the shop card and the first name for the countdown. */
+    /** Kustom Kash for the shop card and the first name for the Christmas countdown. */
     coins: Int = 0,
     firstName: String? = null
 ) {
@@ -72,7 +73,7 @@ internal fun StandardTimesheetBody(
 
     val christmas = look.christmas
     if (christmas != null) {
-        ChristmasTimesheetBody(look, christmas, uiState, days, shares, activeJobs, canUndo, canRedo, actions, shopLabel, onShop, onStats, bottomPadding, coins, firstName, modifier)
+        ChristmasTimesheetBody(look, christmas, uiState, days, shares, activeJobs, canUndo, canRedo, actions, shopLabel, onShop, onSnowball, onStats, bottomPadding, coins, firstName, modifier)
         return
     }
 
@@ -92,6 +93,9 @@ internal fun StandardTimesheetBody(
             Box(Modifier.widthIn(max = 1100.dp)) {
                 TimesheetGridCard(look, uiState, days, activeJobs, canUndo, canRedo, actions)
             }
+        }
+        item(key = "shop") {
+            Box(Modifier.widthIn(max = 1100.dp)) { StandardShopCard(look, coins, onShop, onSnowball) }
         }
         item(key = "split") {
             Box(Modifier.widthIn(max = 1100.dp)) { WeekSplitCard(look, shares, onStats) }
@@ -122,6 +126,7 @@ private fun ChristmasTimesheetBody(
     actions: GridActions,
     shopLabel: String?,
     onShop: () -> Unit,
+    onSnowball: (() -> Unit)?,
     onStats: () -> Unit,
     bottomPadding: Dp,
     coins: Int,
@@ -156,7 +161,7 @@ private fun ChristmasTimesheetBody(
                     }
                     Column(Modifier.width(300.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         WeekSplitCard(look, shares, onStats, compact = true)
-                        ChristmasShopCard(look, skin, coins, onShop)
+                        ChristmasShopCard(look, skin, coins, onShop, onSnowball)
                         ChristmasCountdownCard(look, skin, firstName, stacked = true)
                     }
                 }
@@ -177,7 +182,7 @@ private fun ChristmasTimesheetBody(
             }
             item(key = "xmas-cards") {
                 Row(Modifier.widthIn(max = 1100.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    ChristmasShopCard(look, skin, coins, onShop, Modifier.weight(1f))
+                    ChristmasShopCard(look, skin, coins, onShop, onSnowball, Modifier.weight(1f))
                     ChristmasCountdownCard(look, skin, firstName, Modifier.weight(1f))
                 }
             }

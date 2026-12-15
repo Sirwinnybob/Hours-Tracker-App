@@ -104,13 +104,13 @@ internal fun ShopSendNote(shopViewModel: ShopViewModel, anonymous: Boolean, onCl
 
 /** Pick-a-coworker-and-throw dialog after buying a snowball; throws and charges [ShopViewModel]. */
 @Composable
-internal fun ShopThrowSnowball(shopViewModel: ShopViewModel, onClose: () -> Unit) {
+internal fun ShopThrowSnowball(shopViewModel: ShopViewModel, onThrowStarted: () -> Unit = {}, onClose: () -> Unit) {
     val cost = shopViewModel.snowballPrice()
     ThrowSnowballDialog(
         coworkers = shopViewModel.snowballTargets,
         cost = cost,
         canAfford = shopViewModel.userCoins >= cost,
         onDismiss = onClose,
-        onThrow = { shopViewModel.throwSnowball(it) }
+        onThrow = { onThrowStarted(); shopViewModel.throwSnowball(it) }
     )
 }

@@ -75,6 +75,16 @@ class ShopViewModel : ViewModel() {
     var snowballTargets by mutableStateOf<List<EmployeeRecipient>>(emptyList())
         private set
 
+    /** Live shop availability for the timesheet shortcut, including for full-catalog admins. */
+    var snowballShortcut by mutableStateOf<ShopItem?>(null)
+        private set
+
+    suspend fun refreshSnowballShortcut() {
+        val repo = repository ?: return
+        val catalog = withContext(Dispatchers.IO) { repo.loadFullShopCatalog() }
+        snowballShortcut = availableSnowball(catalog)
+    }
+
     /** Pending limited purchase claims: itemId → claim. */
     var pendingLimitedClaims by mutableStateOf<Map<String, LimitedPurchaseClaim>>(emptyMap())
         private set
@@ -140,6 +150,7 @@ class ShopViewModel : ViewModel() {
                     .thenBy { it.category }
                     .thenBy { it.title }
             )
+            snowballShortcut = availableSnowball(loadedItems)
 
             // Compute which special items the user hasn't seen yet
             val seenIds = profileViewModel?.profile?.seenSpecialItems ?: emptyList()
@@ -393,7 +404,7 @@ class ShopViewModel : ViewModel() {
         }
     }
 
-    fun snowballPrice(): Int = items.find { it.id == SnowballRules.ITEM_ID }?.price ?: SnowballRules.PRICE
+    fun snowballPrice(): Int = snowballShortcut?.price ?: items.find { it.id == SnowballRules.ITEM_ID }?.price ?: SnowballRules.PRICE
 
     /**
      * Throws a snowball at [target] (folderName = their PIN). Like notes, the snowball is written
@@ -433,6 +444,9 @@ class ShopViewModel : ViewModel() {
         }
     }
 }
+
+internal fun availableSnowball(items: List<ShopItem>): ShopItem? =
+    items.firstOrNull { it.id == SnowballRules.ITEM_ID && it.inShop }
 
 /**
  * Active coworkers other than [myPin], by PIN, named by their display name (or "First Last").
