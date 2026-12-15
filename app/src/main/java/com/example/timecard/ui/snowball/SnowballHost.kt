@@ -77,7 +77,8 @@ fun SnowballHost(
             whoGotYou = SnowballRules.whoGotYou(volley),
             returnTargetPin = target?.pin,
             returnTargetName = target?.name,
-            icons = SnowballIconCode.forVolley(volley.map { it.icon })
+            icons = SnowballIconCode.forVolley(volley.map { it.icon }),
+            looks = volley.take(SnowballRules.MAX_SPLATS).map { SnowballIconCode.decode(it.icon) }
         )
     }
 
