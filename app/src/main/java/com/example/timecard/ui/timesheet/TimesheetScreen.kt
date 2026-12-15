@@ -172,6 +172,22 @@ fun TimesheetScreen(
     var awaitingSnowballResult by remember(employeeId) { mutableStateOf(false) }
     val shortcutScope = rememberCoroutineScope()
     val shortcutContext = LocalContext.current
+    val onSnowballShortcut: (() -> Unit)? = if (shopViewModel?.snowballShortcut != null) {
+        {
+            shortcutScope.launch {
+                runCatching { shopViewModel.refreshSnowballShortcut() }
+                    .onSuccess {
+                        if (shopViewModel.snowballShortcut != null) {
+                            shopViewModel.dismissLimitedClaimResult()
+                            showSnowballShortcut = true
+                        } else {
+                            Toast.makeText(shortcutContext, "Snowballs are no longer in the shop.", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    .onFailure { Toast.makeText(shortcutContext, "Couldn't check the shop. Try again.", Toast.LENGTH_SHORT).show() }
+            }
+        }
+    } else null
 
     LaunchedEffect(employeeId, shopViewModel) {
         while (shopViewModel != null) {
@@ -418,7 +434,8 @@ fun TimesheetScreen(
                                                 onUndo = timesheetViewModel::undo,
                                                 onRedo = timesheetViewModel::redo
                                             ),
-                                            animate = lcarsAnimate
+                                            animate = lcarsAnimate,
+                                            onSnowball = onSnowballShortcut
                                         )
                                     }
                                 }
@@ -576,6 +593,14 @@ fun TimesheetScreen(
                                 label = "SHOP",
                                 icon = "🛍️",
                                 isSelected = activeRetroTab == "shop",
+                                modifier = btnModifier
+                            )
+                        }
+
+                        if (onSnowballShortcut != null) {
+                            RetroButton(
+                                onClick = onSnowballShortcut,
+                                label = "THROW SNOWBALL",
                                 modifier = btnModifier
                             )
                         }
@@ -936,20 +961,7 @@ fun TimesheetScreen(
                                 ),
                                 shopLabel = shopLabel,
                                 onShop = { navController.navigate("shop") },
-                                onSnowball = if (shopViewModel?.snowballShortcut != null) ({
-                                    shortcutScope.launch {
-                                        runCatching { shopViewModel.refreshSnowballShortcut() }
-                                            .onSuccess {
-                                                if (shopViewModel.snowballShortcut != null) {
-                                                    shopViewModel.dismissLimitedClaimResult()
-                                                    showSnowballShortcut = true
-                                                } else {
-                                                    Toast.makeText(shortcutContext, "Snowballs are no longer in the shop.", Toast.LENGTH_SHORT).show()
-                                                }
-                                            }
-                                            .onFailure { Toast.makeText(shortcutContext, "Couldn't check the shop. Try again.", Toast.LENGTH_SHORT).show() }
-                                    }
-                                }) else null,
+                                onSnowball = onSnowballShortcut,
                                 onStats = openStats,
                                 // The KKC glass bar floats over the bottom in portrait; leave room to scroll past it.
                                 bottomPadding = if (launchedByKkc && !kkcLandscapeNav) 112.dp else 24.dp,

@@ -3,10 +3,13 @@ package com.example.timecard.ui.timesheet.lcars
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -41,6 +44,7 @@ internal fun LcarsTimesheetBody(
     canRedo: Boolean,
     actions: GridActions,
     animate: Boolean,
+    onSnowball: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     if (uiState.isLockedByAnotherUser) {
@@ -61,6 +65,12 @@ internal fun LcarsTimesheetBody(
     // imePadding: the table ends at the keyboard, so a focused hour cell on a low row scrolls into view.
     Column(modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
         LcarsTextBar("WEEK OUTPUT", LcarsClassic.Sienna, LcarsClassic.Butter)
+        if (onSnowball != null) {
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                LcarsPill("THROW SNOWBALL", LcarsClassic.Bluey, onSnowball, Modifier.widthIn(min = 180.dp), height = 42.dp)
+            }
+        }
         Spacer(Modifier.height(14.dp))
         LcarsWeekOutput(days, uiState.getGrandTotal(), weekKey = uiState.activeWeekDate, animate = animate)
         Spacer(Modifier.height(22.dp))
