@@ -67,6 +67,7 @@ import java.util.Locale
 internal fun TerminalThrowPanel(
     coworkers: List<EmployeeRecipient>,
     cost: Int,
+    available: Boolean,
     canAfford: Boolean,
     motionOn: Boolean,
     onDismiss: () -> Unit,
@@ -126,8 +127,13 @@ internal fun TerminalThrowPanel(
                         }
                     }
                     TermText(
-                        if (!canAfford) "error: you need $cost KK to throw one" else "lands the next time they open Hours Tracker or KKC",
-                        color = if (!canAfford) pal.warn else pal.dim, maxLines = 2
+                        when {
+                            !available -> "error: snowballs are no longer in the shop"
+                            !canAfford -> "error: you need $cost KK to throw one"
+                            cost == 0 -> "free to send · lands the next time they open Hours Tracker or KKC"
+                            else -> "lands the next time they open Hours Tracker or KKC"
+                        },
+                        color = if (!available || !canAfford) pal.warn else pal.dim, maxLines = 2
                     )
                     TermRule(Modifier.fillMaxWidth().height(12.dp))
                     TermText("${shown.size} ${if (shown.size == 1) "match" else "matches"}", color = pal.dim)
@@ -159,11 +165,11 @@ internal fun TerminalThrowPanel(
                     } else {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
                             TermButton("cancel", onDismiss, color = pal.warn)
-                            TermButton("throw · $cost KK", {
+                            TermButton(if (cost == 0) "throw · free" else "throw · $cost KK", {
                                 val t = target ?: return@TermButton
                                 onThrow(t)
                                 launching = t.displayName ?: t.folderName
-                            }, enabled = target != null && canAfford, inverse = true)
+                            }, enabled = target != null && available && canAfford, inverse = true)
                         }
                     }
                 }

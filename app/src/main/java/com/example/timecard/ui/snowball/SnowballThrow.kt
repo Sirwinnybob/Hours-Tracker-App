@@ -87,7 +87,7 @@ fun ThrowSnowballDialog(
         if (colors.isTerminal && !thrown) {
             // Terminal theme: a shell prompt picker, then the same cannon send (TerminalSnowballThrow.kt).
             TerminalThrowPanel(
-                coworkers = coworkers, cost = cost, canAfford = canAfford, motionOn = motion,
+                coworkers = coworkers, cost = cost, available = available, canAfford = canAfford, motionOn = motion,
                 onDismiss = onDismiss, onThrow = onThrow,
                 onLaunched = { name -> sentTo = name; thrown = true }
             )
