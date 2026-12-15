@@ -133,7 +133,7 @@ private fun CannonLabel(text: String, fontFamily: FontFamily?, modifier: Modifie
             .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Canvas(Modifier.size(22.dp)) { drawSnowballIcon(center, size.minDimension / 2f) }
+        ThemedSnowballIcon(Modifier.size(26.dp))
         Spacer(Modifier.size(10.dp))
         Text(text, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = fontFamily)
     }

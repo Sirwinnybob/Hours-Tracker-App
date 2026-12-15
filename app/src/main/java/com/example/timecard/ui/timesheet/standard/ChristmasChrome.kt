@@ -1,5 +1,6 @@
 package com.example.timecard.ui.timesheet.standard
 
+import com.example.timecard.ui.snowball.ThemedSnowballIcon
 import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -649,7 +650,10 @@ internal fun ChristmasShopCard(look: StandardLook, skin: ChristmasSkin, coins: I
         }
         PillButton("Open the shop", look, onShop, modifier = Modifier.fillMaxWidth(), kind = PillKind.Filled, icon = HoursIcons.Shop, height = 44.dp, fontSize = 15)
         if (onSnowball != null) {
-            PillButton("Throw Snowball", look, onSnowball, modifier = Modifier.fillMaxWidth(), height = 44.dp, fontSize = 15)
+            PillButton(
+                "Throw Snowball", look, onSnowball, modifier = Modifier.fillMaxWidth(), height = 44.dp, fontSize = 15,
+                leading = { ThemedSnowballIcon(Modifier.size(30.dp)) }
+            )
         }
     }
 }

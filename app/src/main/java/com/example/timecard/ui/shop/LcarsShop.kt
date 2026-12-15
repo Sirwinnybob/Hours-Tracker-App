@@ -1,5 +1,6 @@
 package com.example.timecard.ui.shop
 
+import com.example.timecard.ui.snowball.ThemedSnowballIcon
 import com.example.timecard.domain.snowball.SnowballRules
 import android.graphics.BitmapFactory
 import androidx.compose.animation.AnimatedVisibility
@@ -289,6 +290,7 @@ private fun ItemBlock(item: ShopItem, imageBytes: ByteArray?, themeKey: String?,
     ) {
         when {
             bitmap != null -> Image(bitmap, contentDescription = item.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            themeKey == null && item.id == SnowballRules.ITEM_ID -> ThemedSnowballIcon(Modifier.size(40.dp), mono = Color.Black)
             themeKey == null -> Icon(FunIcons.shopItem(item.id).vector, contentDescription = null, tint = Color.Black, modifier = Modifier.size(34.dp))
         }
     }

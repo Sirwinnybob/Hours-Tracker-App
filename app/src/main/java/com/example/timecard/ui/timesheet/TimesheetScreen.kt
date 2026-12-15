@@ -1,5 +1,6 @@
 package com.example.timecard.ui.timesheet
 
+import com.example.timecard.ui.snowball.ThemedSnowballIcon
 import android.app.Activity
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
@@ -601,7 +602,8 @@ fun TimesheetScreen(
                             RetroButton(
                                 onClick = onSnowballShortcut,
                                 label = "THROW SNOWBALL",
-                                modifier = btnModifier
+                                modifier = btnModifier,
+                                leading = { ThemedSnowballIcon(Modifier.size(22.dp)) }
                             )
                         }
 

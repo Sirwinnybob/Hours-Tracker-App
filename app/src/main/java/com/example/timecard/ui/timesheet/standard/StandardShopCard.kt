@@ -1,5 +1,6 @@
 package com.example.timecard.ui.timesheet.standard
 
+import com.example.timecard.ui.snowball.ThemedSnowballIcon
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +31,10 @@ internal fun StandardShopCard(look: StandardLook, coins: Int, onShop: () -> Unit
         }
         PillButton("Open the shop", look, onShop, modifier = Modifier.fillMaxWidth(), kind = PillKind.Filled, icon = HoursIcons.Shop, height = 44.dp, fontSize = 15)
         if (onSnowball != null) {
-            PillButton("Throw Snowball", look, onSnowball, modifier = Modifier.fillMaxWidth(), height = 44.dp, fontSize = 15)
+            PillButton(
+                "Throw Snowball", look, onSnowball, modifier = Modifier.fillMaxWidth(), height = 44.dp, fontSize = 15,
+                leading = { ThemedSnowballIcon(Modifier.size(30.dp)) }
+            )
         }
     }
 }

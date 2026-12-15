@@ -1,5 +1,8 @@
 package com.example.timecard.ui.timesheet.lcars
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.Color
+import com.example.timecard.ui.snowball.ThemedSnowballIcon
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -68,7 +71,10 @@ internal fun LcarsTimesheetBody(
         if (onSnowball != null) {
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                LcarsPill("THROW SNOWBALL", LcarsClassic.Bluey, onSnowball, Modifier.widthIn(min = 180.dp), height = 42.dp)
+                LcarsPill(
+                    "THROW SNOWBALL", LcarsClassic.Bluey, onSnowball, Modifier.widthIn(min = 210.dp), height = 42.dp,
+                    leading = { ThemedSnowballIcon(Modifier.size(30.dp), mono = Color.Black) }
+                )
             }
         }
         Spacer(Modifier.height(14.dp))

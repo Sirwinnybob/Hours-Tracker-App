@@ -106,11 +106,12 @@ internal fun ShopSendNote(shopViewModel: ShopViewModel, anonymous: Boolean, onCl
 @Composable
 internal fun ShopThrowSnowball(shopViewModel: ShopViewModel, onThrowStarted: () -> Unit = {}, onClose: () -> Unit) {
     val cost = shopViewModel.snowballPrice()
+    val myLook = com.example.timecard.ui.snowball.LocalSnowballIcon.current
     ThrowSnowballDialog(
         coworkers = shopViewModel.snowballTargets,
         cost = cost,
         canAfford = shopViewModel.userCoins >= cost,
         onDismiss = onClose,
-        onThrow = { onThrowStarted(); shopViewModel.throwSnowball(it) }
+        onThrow = { onThrowStarted(); shopViewModel.throwSnowball(it, myLook) }
     )
 }
