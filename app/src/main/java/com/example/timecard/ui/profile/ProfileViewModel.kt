@@ -191,9 +191,10 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         val trimmed = name.trim()
         profile = profile.copy(displayName = trimmed.ifBlank { null })
         saveProfile()
-        if (employeeName.isNotBlank()) {
+        val employeeId = employeeName
+        if (employeeId.isNotBlank()) {
             viewModelScope.launch(Dispatchers.IO) {
-                com.example.timecard.data.network.HoursTrackerApi.setEmployeeDisplayName(employeeName, trimmed)
+                com.example.timecard.data.network.HoursTrackerApi.setEmployeeDisplayName(employeeId, trimmed)
             }
         }
     }

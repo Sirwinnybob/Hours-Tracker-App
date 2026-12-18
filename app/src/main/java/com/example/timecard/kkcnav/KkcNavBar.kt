@@ -51,9 +51,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.timecard.ui.theme.ChristmasSkin
 import com.example.timecard.ui.theme.christmasSnowSurface
-import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
+import com.example.timecard.ui.theme.frostedBlur
 import com.example.timecard.ui.theme.rainLedge
 
 // Animation spec copied verbatim from KKC AppScaffold.kt (NavSpringDp). The mirrored bar only
@@ -94,12 +93,10 @@ internal fun KkcNavBar(
         val fillAlpha = kkcFrostedFillAlpha(payload)
         val blurActive = hazeState != null && !payload.blurDisabled
         val hazeModifier = if (blurActive) {
-            Modifier.hazeEffect(
-                hazeState,
-                style = HazeDefaults.style(
-                    backgroundColor = frostedBase.copy(alpha = fillAlpha),
-                    blurRadius = payload.frostedBlurDp.coerceAtLeast(1f).dp
-                )
+            Modifier.frostedBlur(
+                state = hazeState,
+                backgroundColor = frostedBase.copy(alpha = fillAlpha),
+                blurRadius = payload.frostedBlurDp.coerceAtLeast(1f).dp
             )
         } else {
             Modifier.background(frostedBase)

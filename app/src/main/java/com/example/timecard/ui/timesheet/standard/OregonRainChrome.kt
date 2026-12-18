@@ -45,8 +45,7 @@ import com.example.timecard.ui.theme.OutfitFontFamily
 import com.example.timecard.ui.theme.drawBackRain
 import com.example.timecard.ui.theme.rainEave
 import com.example.timecard.ui.theme.rainLedge
-import dev.chrisbanes.haze.HazeDefaults
-import dev.chrisbanes.haze.hazeEffect
+import com.example.timecard.ui.theme.frostedBlur
 import dev.chrisbanes.haze.hazeSource
 import kotlin.random.Random
 
@@ -70,7 +69,11 @@ internal fun Modifier.rainGlassCard(look: StandardLook, corner: androidx.compose
     val field = LocalRainField.current
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(corner)
     val glass = if (field != null) {
-        Modifier.hazeEffect(field.glass, style = HazeDefaults.style(backgroundColor = GlassTint, blurRadius = 20.dp))
+        Modifier.frostedBlur(
+            state = field.glass,
+            backgroundColor = GlassTint,
+            blurRadius = 20.dp
+        )
     } else Modifier.background(GlassFallback)
     return this
         .rainLedge(corner)

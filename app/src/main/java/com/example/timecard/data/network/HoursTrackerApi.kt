@@ -40,6 +40,7 @@ object HoursTrackerApi {
         return try {
             val url = URL("$baseUrl/api/employees/$id/display-name")
             connection = (url.openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
                 requestMethod = "POST"
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json")

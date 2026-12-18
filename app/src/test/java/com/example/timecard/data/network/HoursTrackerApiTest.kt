@@ -1,10 +1,14 @@
 package com.example.timecard.data.network
 
 import java.io.BufferedReader
+import java.io.File
 import java.io.InputStreamReader
 import java.net.ServerSocket
+import java.net.URI
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import javax.xml.parsers.DocumentBuilderFactory
+import javax.xml.xpath.XPathFactory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,6 +26,25 @@ import org.junit.Test
  * new dependency or a production-code seam that only exists for tests.
  */
 class HoursTrackerApiTest {
+
+    @Test
+    fun `Android permits the shop endpoint without enabling general cleartext traffic`() {
+        val main = listOf(File("src/main"), File("app/src/main")).first { it.isDirectory }
+        val parser = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+        val xpath = XPathFactory.newInstance().newXPath()
+        val manifest = parser.parse(File(main, "AndroidManifest.xml"))
+        assertEquals("1", xpath.evaluate(
+            "count(/manifest/uses-permission[@*[name()='android:name']='android.permission.INTERNET'])", manifest
+        ))
+        val config = xpath.evaluate("/manifest/application/@*[name()='android:networkSecurityConfig']", manifest)
+        assertEquals("@xml/network_security_config", config)
+        val policy = parser.parse(File(main, "res/xml/network_security_config.xml"))
+        assertEquals("false", xpath.evaluate("/network-security-config/base-config/@cleartextTrafficPermitted", policy))
+        assertEquals("1", xpath.evaluate("count(//domain)", policy))
+        val allowed = "/network-security-config/domain-config[@cleartextTrafficPermitted='true']/domain"
+        assertEquals("false", xpath.evaluate("$allowed/@includeSubdomains", policy))
+        assertEquals(URI(HoursTrackerApi.DEFAULT_BASE_URL).host, xpath.evaluate(allowed, policy))
+    }
 
     /** Minimal captured shape of the HTTP request the fake server received. */
     private class CapturedRequest(

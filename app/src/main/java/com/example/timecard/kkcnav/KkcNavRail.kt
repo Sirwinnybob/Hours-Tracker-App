@@ -58,9 +58,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.timecard.ui.theme.ChristmasSkin
 import com.example.timecard.ui.theme.christmasSnowSurface
-import dev.chrisbanes.haze.HazeDefaults
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
+import com.example.timecard.ui.theme.frostedBlur
 import com.example.timecard.ui.theme.rainLedge
 
 /** KKC LandscapeNavRail RailSlotHeight: one fixed slot per destination, so icons never move. */
@@ -130,6 +129,7 @@ internal fun KkcNavRail(
 }
 
 /** KKC railGlass: external shadow, clip, full-opacity Haze fill (frosted rule), gaps swallow taps. */
+@Composable
 private fun Modifier.kkcRailGlass(
     payload: KkcNavBarPayload,
     style: KkcNavBarStyle,
@@ -138,12 +138,10 @@ private fun Modifier.kkcRailGlass(
 ): Modifier {
     val frostedBase = Color(style.colors.frostedBase)
     val fill = if (hazeState != null && !payload.blurDisabled) {
-        Modifier.hazeEffect(
-            hazeState,
-            style = HazeDefaults.style(
-                backgroundColor = frostedBase.copy(alpha = kkcFrostedFillAlpha(payload)),
-                blurRadius = payload.frostedBlurDp.coerceAtLeast(1f).dp
-            )
+        Modifier.frostedBlur(
+            state = hazeState,
+            backgroundColor = frostedBase.copy(alpha = kkcFrostedFillAlpha(payload)),
+            blurRadius = payload.frostedBlurDp.coerceAtLeast(1f).dp
         )
     } else {
         Modifier.background(frostedBase)

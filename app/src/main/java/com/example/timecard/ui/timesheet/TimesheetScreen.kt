@@ -1,7 +1,6 @@
 package com.example.timecard.ui.timesheet
 
 import com.example.timecard.ui.snowball.ThemedSnowballIcon
-import android.app.Activity
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -53,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -165,7 +165,7 @@ fun TimesheetScreen(
     val colors = LocalTimecardColors.current
     val navController = rememberNavController()
     val configuration = LocalConfiguration.current
-    val activity = LocalContext.current as? Activity
+    val activity = LocalActivity.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val screenWidth = configuration.screenWidthDp
 

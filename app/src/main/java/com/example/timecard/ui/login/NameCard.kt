@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -324,7 +325,7 @@ fun NameCard(
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
     } else null
 
-    val activity = LocalContext.current as? android.app.Activity
+    val activity = LocalActivity.current
 
     Box(modifier = Modifier.fillMaxSize()) {
         // KKC navigation button — shown just above the login modal when launched by KKC and expanded
