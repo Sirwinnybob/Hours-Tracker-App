@@ -54,7 +54,9 @@ class TimecardColors(
     /** Set only by the Christmas themes (ChristmasTheme.kt); drives the snow, scene and card decoration. */
     val christmas: ChristmasSkin? = null,
     /** Set only by Oregon Rain (OregonRainTheme.kt); drives the glass cards, the misty scene and the water. */
-    val rain: RainSkin? = null
+    val rain: RainSkin? = null,
+    /** Set only by Galaxy (GalaxyTheme.kt); drives the space scene, the cut-corner panels and the jump. */
+    val galaxy: GalaxySkin? = null
 ) {
     val backgroundBrush: Brush
         get() = Brush.linearGradient(listOf(backgroundFrom, backgroundTo))
@@ -372,21 +374,6 @@ val LcarsTimecardColors = TimecardColors(
     accent = LcarsAccent, isRed = false, isDark = true, isOled = false, isTerminal = false, isLcars = true
 )
 
-val StarWarsTimecardColors = TimecardColors(
-    backgroundFrom = StarWarsBackground, backgroundTo = StarWarsBackgroundTo,
-    surface = StarWarsSurface, input = StarWarsInput, hover = StarWarsInput,
-    textPrimary = StarWarsTextPrimary, textHeading = StarWarsTextHeading,
-    textSecondary = StarWarsTextSecondary, textTotal = StarWarsTextTotal,
-    textGreen = Color(0xFF68D391), textOrange = Color(0xFFFF8C00),
-    border = StarWarsBorder,
-    landingGradientStart = StarWarsLandingGradientStart,
-    landingGradientMid = StarWarsLandingGradientMid,
-    landingGradientEnd = StarWarsLandingGradientEnd,
-    tableHeader = TableHeaderStarWars,
-    chartColors = StarWarsChartColors,
-    accent = StarWarsAccent, isRed = false, isDark = true, isOled = false, isTerminal = false
-)
-
 // --- RETRO 90s THEMES ---
 
 val RetroTimecardColors = TimecardColors(
@@ -543,15 +530,6 @@ private val LcarsMaterialColors = darkColorScheme(
     onPrimary = Color.Black
 )
 
-private val StarWarsMaterialColors = darkColorScheme(
-    background = StarWarsBackground,
-    surface = StarWarsSurface,
-    onBackground = StarWarsTextPrimary,
-    onSurface = StarWarsTextHeading,
-    primary = StarWarsAccent,
-    onPrimary = Color.Black
-)
-
 private val RetroMaterialColors = lightColorScheme(
     background = RetroBackground,
     surface = RetroSurface,
@@ -579,7 +557,7 @@ fun TimecardColors.withAccent(newAccent: Color) = TimecardColors(
     landingGradientEnd = landingGradientEnd,
     tableHeader = tableHeader, chartColors = chartColors,
     accent = newAccent, isRed = isRed, isDark = isDark, isOled = isOled, isTerminal = isTerminal, isLcars = isLcars, isRetro = isRetro,
-    christmas = christmas, rain = rain
+    christmas = christmas, rain = rain, galaxy = galaxy
 )
 
 /** Maps an accentColor key (stored in profile.json) to a Color, or null for default. */
@@ -594,7 +572,7 @@ fun accentColorFor(key: String?): Color? = when (key) {
     "midnight" -> Color(0xFF3F51B5)
     "ocean" -> Color(0xFF00BCD4)
     "lcars" -> Color(0xFFFF9900)
-    "starwars" -> Color(0xFFFFE81F)
+    "starwars" -> GalaxyGold
     "retro" -> Color(0xFF00BFFF)
     "silentnight" -> SilentNightGold
     "sweater" -> SweaterRed
@@ -614,7 +592,7 @@ val ACCENT_UNLOCKS = listOf(
     Triple("midnight", Color(0xFF3F51B5), "accent_midnight"), // Added missing
     Triple("ocean",  Color(0xFF00BCD4), "accent_ocean"),    // Added missing
     Triple("lcars",  Color(0xFFFF9900), "accent_lcars"),
-    Triple("starwars", Color(0xFFFFE81F), "accent_starwars"),
+    Triple("starwars", GalaxyGold, "accent_starwars"),
     Triple("retro", Color(0xFF00BFFF), "accent_retro"),
     Triple("silentnight", SilentNightGold, "accent_silentnight"),
     Triple("sweater", SweaterRed, "accent_sweater"),
@@ -685,9 +663,9 @@ fun TimecardTheme(
             materialColors = LcarsMaterialColors
         }
         "starwars" -> {
-            // Star Wars: always dark
-            timecardColors = StarWarsTimecardColors
-            materialColors = StarWarsMaterialColors
+            // Galaxy: always dark (deep space, navy panels, gold trim)
+            timecardColors = GalaxyTimecardColors
+            materialColors = GalaxyMaterialColors
         }
         "retro" -> {
             // Retro: authentic lavender / pastel 90s aesthetic
@@ -731,6 +709,7 @@ fun TimecardTheme(
             timecardColors.isRetro -> RetroTypography
             christmasSkin != null -> christmasTypography(christmasSkin)
             timecardColors.rain != null -> oregonRainTypography()
+            timecardColors.galaxy != null -> galaxyTypography()
             timecardColors.isTerminal -> TerminalTypography
             else -> KkcInterTypography
         }

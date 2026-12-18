@@ -101,7 +101,7 @@ fun shopItemState(item: ShopItem, inventory: List<String>, coins: Int, pendingCl
 private val THEME_PREVIEW_BG = mapOf(
     "orange" to Color(0xFFFFF5EE), "purple" to Color(0xFFF8F5FC), "teal" to Color(0xFFF2FBFC), "gold" to Color(0xFFFDFCFA),
     "red" to Color(0xFFFFFFFF), "sunset" to Color(0xFF1A0D14), "midnight" to Color(0xFF120E21), "ocean" to Color(0xFF0B1924),
-    "hacker" to Color(0xFF000000), "lcars" to Color(0xFF000000), "starwars" to Color(0xFF05080F), "retro" to Color(0xFFC0C0C0),
+    "hacker" to Color(0xFF000000), "lcars" to Color(0xFF000000), "starwars" to Color(0xFF050A1C), "retro" to Color(0xFFC0C0C0),
     "silentnight" to Color(0xFF0A1230), "sweater" to Color(0xFFF5EBDA),
     "oregonrain" to Color(0xFF3C464D)
 )

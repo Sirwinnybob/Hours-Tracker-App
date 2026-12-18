@@ -32,6 +32,28 @@ val AntonioFontFamily = FontFamily(
     Font(R.font.antonio, FontWeight.Bold)
 )
 
+// Galaxy (GalaxyTheme.kt): Saira in its wide black cut for titles, Rajdhani for text, Share Tech Mono
+// for the hour figures. All three are OFL (docs/font-licenses/). Saira is a static wide black cut of
+// the variable font, and Rajdhani keeps only its Latin letters, to stay small.
+val SairaWideFontFamily = FontFamily(
+    Font(R.font.saira_wide_black, FontWeight.Black),
+    Font(R.font.saira_wide_black, FontWeight.Bold),
+    Font(R.font.saira_wide_black, FontWeight.SemiBold)
+)
+
+val RajdhaniFontFamily = FontFamily(
+    Font(R.font.rajdhani_semibold, FontWeight.Normal),
+    Font(R.font.rajdhani_semibold, FontWeight.Medium),
+    Font(R.font.rajdhani_semibold, FontWeight.SemiBold),
+    Font(R.font.rajdhani_bold, FontWeight.Bold),
+    Font(R.font.rajdhani_bold, FontWeight.ExtraBold)
+)
+
+val ShareTechMonoFontFamily = FontFamily(
+    Font(R.font.share_tech_mono, FontWeight.Normal),
+    Font(R.font.share_tech_mono, FontWeight.Bold)
+)
+
 val TimecardTypography = Typography(
     headlineLarge = TextStyle(
         fontFamily = OutfitFontFamily,

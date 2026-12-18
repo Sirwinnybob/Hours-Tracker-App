@@ -13,7 +13,7 @@ class AlertColorsTest {
             IsleTimecardColors, DaybreakTimecardColors, LightRedTimecardColors, SunsetTimecardColors,
             SunsetOledTimecardColors, MidnightTimecardColors, MidnightOledTimecardColors,
             OceanTimecardColors, OceanOledTimecardColors, HackerTimecardColors, HackerOledTimecardColors,
-            LightHackerTimecardColors, LcarsTimecardColors, StarWarsTimecardColors, RetroTimecardColors)
+            LightHackerTimecardColors, LcarsTimecardColors, GalaxyTimecardColors, RetroTimecardColors)
         palettes.forEach { theme ->
             val palette = alertColors(theme)
             listOf(palette.text, palette.secondary, palette.link).forEach { foreground ->

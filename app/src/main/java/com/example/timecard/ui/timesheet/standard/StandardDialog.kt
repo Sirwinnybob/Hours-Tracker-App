@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -74,10 +76,11 @@ fun StandardDialog(
                         .christmasSnowSurface(christmas, shape)
                         .shadow(16.dp, shape)
                         .clip(shape)
-                        .then(if (christmas == null && look.rain == null) Modifier.background(look.head) else Modifier)
+                        .then(if (christmas == null && look.rain == null && look.galaxy == null) Modifier.background(look.head) else Modifier)
                 ) {
                 if (christmas != null) ChristmasDialogBackdrop(christmas, Modifier.matchParentSize())
                 if (look.rain != null) OregonRainDialogBackdrop(Modifier.matchParentSize())
+                if (look.galaxy != null) GalaxyDialogBackdrop(Modifier.matchParentSize())
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -99,6 +102,13 @@ fun StandardDialog(
                                     fontSize = 18.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.2.sp,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis
                                 )
+                            } else if (look.galaxy != null) {
+                                Text(
+                                    title.uppercase(), color = look.title ?: look.text, fontFamily = look.titleFont,
+                                    fontSize = 16.sp, fontWeight = FontWeight.Black, letterSpacing = 2.4.sp,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    style = LocalTextStyle.current.merge(TextStyle(shadow = GalaxyTitleGlow))
+                                )
                             } else if (christmas != null) {
                                 Text(
                                     title.uppercase(), color = look.title ?: look.text, fontFamily = look.titleFont,
@@ -115,6 +125,7 @@ fun StandardDialog(
                         IconAction(HoursIcons.Close, "Close", look, onDismiss, tonal = true, size = 48.dp)
                     }
                     if (christmas != null) ChristmasDialogTrim(christmas)
+                    else if (look.galaxy != null) GalaxyHeaderTrim()
                     else Box(Modifier.fillMaxWidth().heightIn(min = 1.dp).then(if (look.rain != null) Modifier.rainEave() else Modifier).background(look.line))
                     Column(
                         modifier = Modifier

@@ -101,6 +101,8 @@ internal fun SectionCard(
                 if (christmas != null) Modifier.christmasCard(look, christmas)
                 // Oregon Rain: wet glass over the misty scene; a ledge for the water (OregonRainChrome.kt).
                 else if (look.rain != null) Modifier.rainGlassCard(look)
+                // Galaxy: see-through navy panel with cut corners and gold brackets (GalaxyChrome.kt).
+                else if (look.galaxy != null) Modifier.galaxyPanel(look)
                 else Modifier.shadow(4.dp, CardShape, ambientColor = look.shadow, spotColor = look.shadow).clip(CardShape).background(look.surface)
             )
             .padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = if (christmas != null) christmasCardTopPadding(christmas) else 16.dp),
@@ -128,6 +130,18 @@ internal fun SectionTitle(
                 fontWeight = FontWeight.SemiBold,
                 letterSpacing = 2.2.sp,
                 maxLines = 1
+            )
+        } else if (look.galaxy != null) {
+            // Galaxy: gold capitals in the wide black font, spaced out, with a soft glow.
+            Text(
+                title.uppercase(),
+                color = look.title ?: look.text,
+                fontFamily = look.titleFont,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 2.4.sp,
+                maxLines = 1,
+                style = LocalTextStyle.current.merge(TextStyle(shadow = GalaxyTitleGlow))
             )
         } else if (look.christmas != null) {
             // Christmas themes: capitals in the theme's title font (Cinzel / Silkscreen), spaced out.

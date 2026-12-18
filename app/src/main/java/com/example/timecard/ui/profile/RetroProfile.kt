@@ -70,7 +70,7 @@ private val RetroThemeNames = mapOf(
     null to "Default", "orange" to "Sunrise", "purple" to "Twilight",
     "teal" to "Isle", "gold" to "Daybreak", "red" to "Red",
     "hacker" to "Hacker", "sunset" to "Sunset", "midnight" to "Midnight",
-    "ocean" to "Ocean", "lcars" to "LCARS", "starwars" to "Star Wars",
+    "ocean" to "Ocean", "lcars" to "LCARS", "starwars" to "Galaxy",
     "retro" to "Retro", "silentnight" to "Silent Night", "sweater" to "Christmas Sweater", "oregonrain" to "Oregon Rain"
 )
 
