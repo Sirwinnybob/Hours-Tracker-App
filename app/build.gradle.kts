@@ -14,8 +14,8 @@ android {
         applicationId = "com.example.timecard"
         minSdk = 24
         targetSdk = 36
-        versionCode = 193
-        versionName = "4.0.25"
+        versionCode = 194
+        versionName = "4.0.26"
     }
 
     val localProperties = Properties()
@@ -82,7 +82,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.compose.animation:animation")
     implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.ui:ui-text-google-fonts")
 
     // KKC navbar mirror — same Haze version as KKCSheetTracker (keep in sync)
     implementation("dev.chrisbanes.haze:haze:2.3.0")

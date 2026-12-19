@@ -1,6 +1,6 @@
 package com.example.timecard.ui.profile
 
-import android.graphics.BitmapFactory
+import com.example.timecard.ui.common.rememberUploadedImage
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -38,7 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -289,7 +288,7 @@ private fun SongPlayer(playing: Boolean, motion: Boolean, onToggle: () -> Unit) 
 @Composable
 private fun FriendTile(f: LeaderboardEntry, color: Color, modifier: Modifier) {
     val name = (f.displayName ?: f.name).substringBefore(' ')
-    val bmp = remember(f.avatarBytes) { f.avatarBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    val bmp = rememberUploadedImage(f.avatarBytes)
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(name, style = w95Text(11.sp, KsLink, FontWeight.Bold).copy(textDecoration = TextDecoration.Underline), maxLines = 1)
         Box(Modifier.padding(vertical = 2.dp).size(64.dp).background(color).border(1.dp, W95.Black), contentAlignment = Alignment.Center) {
@@ -302,7 +301,7 @@ private fun FriendTile(f: LeaderboardEntry, color: Color, modifier: Modifier) {
 
 @Composable
 private fun BadgeArtSmall(def: BadgeDefinition, image: ByteArray?) {
-    val bmp = remember(image) { image?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    val bmp = rememberUploadedImage(image)
     Box(Modifier.padding(top = 2.dp).size(46.dp).background(KsOrangeBg), contentAlignment = Alignment.Center) {
         if (bmp != null) Image(bmp, def.name, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
         else Text(def.emoji, style = w95Text(24.sp))

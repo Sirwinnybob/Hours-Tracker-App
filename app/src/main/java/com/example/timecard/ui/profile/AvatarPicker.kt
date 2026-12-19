@@ -1,14 +1,13 @@
 package com.example.timecard.ui.profile
 
+import com.example.timecard.ui.common.rememberUploadedImage
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 
 /**
@@ -39,7 +38,5 @@ internal fun rememberAvatarPicker(profileViewModel: ProfileViewModel): () -> Uni
 internal fun rememberAvatarBitmap(profileViewModel: ProfileViewModel): ImageBitmap? {
     val bytes = profileViewModel.avatarImage
     val avatar = profileViewModel.profile.avatar
-    return remember(bytes, avatar) {
-        if (avatar == "custom" && bytes != null) BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() else null
-    }
+    return rememberUploadedImage(bytes.takeIf { avatar == "custom" })
 }

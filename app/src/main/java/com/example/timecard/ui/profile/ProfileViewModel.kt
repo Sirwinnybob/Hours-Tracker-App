@@ -323,8 +323,14 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         val repoForLoads = repository
         val loadName = employeeName
         val (monthWeeks, recentWeeks) = withContext(Dispatchers.IO) {
-            fun load(date: String): TimecardData? = repoForLoads?.loadFile(loadName, date)?.let {
-                try { gson.fromJson(it, TimecardData::class.java) } catch (_: Exception) { null }
+            val weeks = HashMap<String, TimecardData?>()
+            fun load(date: String): TimecardData? {
+                if (date !in weeks) {
+                    weeks[date] = repoForLoads?.loadFile(loadName, date)?.let {
+                        try { gson.fromJson(it, TimecardData::class.java) } catch (_: Exception) { null }
+                    }
+                }
+                return weeks[date]
             }
             val month = mutableListOf(weekData)
             allAvailableDates.filter { it.startsWith(currentMonth) && it != weekData.weekStarting }.forEach { d -> load(d)?.let(month::add) }

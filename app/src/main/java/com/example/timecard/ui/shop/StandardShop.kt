@@ -1,8 +1,8 @@
 package com.example.timecard.ui.shop
 
+import com.example.timecard.ui.common.rememberUploadedImage
 import com.example.timecard.ui.snowball.ThemedSnowballIcon
 import com.example.timecard.domain.snowball.SnowballRules
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -332,7 +331,7 @@ private fun ConfirmRow(look: StandardLook, label: String, value: @Composable () 
 /** Uploaded item image if any; themes get a color preview; everything else its fun icon (never the emoji). */
 @Composable
 private fun ItemArt(look: StandardLook, item: ShopItem, imageBytes: ByteArray?, themeKey: String?) {
-    val bitmap = remember(imageBytes) { imageBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    val bitmap = rememberUploadedImage(imageBytes)
     when {
         bitmap != null -> Image(bitmap, contentDescription = item.title, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)))
         themeKey != null -> {

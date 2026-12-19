@@ -16,7 +16,6 @@ import com.example.timecard.domain.JobSearchResult
 import com.example.timecard.domain.StatsCalculator
 import com.example.timecard.domain.StatsResult
 import com.example.timecard.ui.timesheet.TimesheetViewModel
-import com.google.gson.Gson
 
 import com.example.timecard.domain.StatsPeriod
 
@@ -35,19 +34,26 @@ class StatsViewModel : ViewModel() {
     private var employeeName = ""
     private var repository: FileRepository? = null
     private var timesheetViewModel: TimesheetViewModel? = null
-    private val gson = Gson()
+    private var decoder = com.example.timecard.domain.WeekDecoder()
+    private var searchJob: kotlinx.coroutines.Job? = null
 
     fun initialize(
         name: String,
         repo: FileRepository?,
         timesheetVm: TimesheetViewModel
     ) {
+        if (employeeName != name || repository !== repo) {
+            searchJob?.cancel()
+            decoder = com.example.timecard.domain.WeekDecoder()
+        }
         employeeName = name
         repository = repo
         timesheetViewModel = timesheetVm
     }
 
     fun logout() {
+        searchJob?.cancel()
+        decoder = com.example.timecard.domain.WeekDecoder()
         stats = null
         selectedPeriod = StatsPeriod.ThisWeek
         searchQuery = ""
@@ -75,15 +81,20 @@ class StatsViewModel : ViewModel() {
         val activeWeekDate = tsVm.uiState.value.activeWeekDate
         val isViewingPrevious = tsVm.uiState.value.isViewingPrevious
         val currentData = if (!isViewingPrevious) tsVm.collectTimecardData() else null
-        viewModelScope.launch {
+        searchJob?.cancel()
+        val weekDecoder = decoder
+        val repo = repository
+        val employee = employeeName
+        searchJob = viewModelScope.launch {
             val (results, total) = withContext(Dispatchers.IO) {
                 StatsCalculator.searchJob(
                     query = query,
-                    employeeName = employeeName,
+                    employeeName = employee,
                     activeWeekDate = activeWeekDate,
                     isViewingPrevious = isViewingPrevious,
                     currentData = currentData,
-                    loadFile = { name, date -> repository?.loadFile(name, date) }
+                    decoder = weekDecoder,
+                    loadFile = { name, date -> repo?.loadFile(name, date) }
                 )
             }
             searchResults = results
@@ -153,7 +164,7 @@ class StatsViewModel : ViewModel() {
             } else {
                 val json = repository?.loadFile(employeeName, date)
                 if (json != null) {
-                    try { weeks.add(gson.fromJson(json, TimecardData::class.java)) } catch (_: Exception) {}
+                    try { decoder.decode(date, json)?.let(weeks::add) } catch (_: Exception) {}
                 }
             }
         }

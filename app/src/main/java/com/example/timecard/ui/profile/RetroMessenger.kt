@@ -1,6 +1,6 @@
 package com.example.timecard.ui.profile
 
-import android.graphics.BitmapFactory
+import com.example.timecard.ui.common.rememberUploadedImage
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -33,7 +33,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -215,7 +214,7 @@ private fun BuddyRow(e: LeaderboardEntry, index: Int, tab: BuddyTab, me: Boolean
 
 @Composable
 private fun BuddyPic(e: LeaderboardEntry, name: String, color: Color, sizeDp: Int) {
-    val bmp = remember(e.avatarBytes) { e.avatarBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    val bmp = rememberUploadedImage(e.avatarBytes)
     Box(Modifier.size(sizeDp.dp).background(color).border(1.dp, W95.Black), contentAlignment = Alignment.Center) {
         if (bmp != null) Image(bmp, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         else Text(name.split(" ").mapNotNull { it.firstOrNull()?.uppercase() }.take(2).joinToString(""), style = w95Text((sizeDp * 0.4f).sp, W95.White, FontWeight.Bold))

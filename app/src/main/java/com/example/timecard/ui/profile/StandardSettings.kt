@@ -1,6 +1,6 @@
 package com.example.timecard.ui.profile
 
-import android.graphics.BitmapFactory
+import com.example.timecard.ui.common.rememberUploadedImage
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,7 +35,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -366,7 +365,7 @@ private fun BadgeTile(look: StandardLook, def: BadgeDefinition, count: Int, imag
 /** Admin-uploaded badge image if there is one, else the badge's fun icon. Never the emoji. */
 @Composable
 internal fun BadgeArt(look: StandardLook, def: BadgeDefinition, image: ByteArray?, sizeDp: Int) {
-    val bitmap = remember(image) { image?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    val bitmap = rememberUploadedImage(image)
     if (bitmap != null) {
         Image(bitmap, contentDescription = def.name, contentScale = ContentScale.Fit, modifier = Modifier.size(sizeDp.dp).clip(RoundedCornerShape((sizeDp / 4).dp)))
     } else {

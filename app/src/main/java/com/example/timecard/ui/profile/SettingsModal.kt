@@ -1,5 +1,6 @@
 package com.example.timecard.ui.profile
 
+import com.example.timecard.ui.common.rememberUploadedImage
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -45,7 +46,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import com.example.timecard.domain.BadgeDefinition
@@ -136,9 +136,7 @@ fun SettingsModal(
                     .padding(24.dp)
             ) {
                 val detailImgBytes = profileViewModel.badgeImages[badge.id]
-                val detailBadgeBitmap = detailImgBytes?.let { bytes ->
-                    remember(bytes) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
-                }
+                val detailBadgeBitmap = rememberUploadedImage(detailImgBytes)
                 if (detailBadgeBitmap != null) {
                     Image(
                         bitmap = detailBadgeBitmap,
@@ -372,7 +370,7 @@ fun SettingsModal(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val headerAvatarBitmap = if (profile.avatar == "custom" && profileViewModel.avatarImage != null) {
                             val imgBytes = profileViewModel.avatarImage!!
-                            remember(imgBytes) { BitmapFactory.decodeByteArray(imgBytes, 0, imgBytes.size)?.asImageBitmap() }
+                            rememberUploadedImage(imgBytes)
                         } else null
                         if (headerAvatarBitmap != null) {
                             Image(
@@ -475,7 +473,7 @@ fun SettingsModal(
                         // Current avatar preview
                         val previewAvatarBitmap = if (profile.avatar == "custom" && profileViewModel.avatarImage != null) {
                             val imgBytes = profileViewModel.avatarImage!!
-                            remember(imgBytes) { BitmapFactory.decodeByteArray(imgBytes, 0, imgBytes.size)?.asImageBitmap() }
+                            rememberUploadedImage(imgBytes)
                         } else null
                         if (previewAvatarBitmap != null) {
                             Image(
@@ -715,9 +713,7 @@ fun SettingsModal(
                                         .padding(6.dp)
                                 ) {
                                     val imgBytes = profileViewModel.badgeImages[def.id]
-                                    val gridBadgeBitmap = imgBytes?.let { bytes ->
-                                        remember(bytes) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
-                                    }
+                                    val gridBadgeBitmap = rememberUploadedImage(imgBytes)
                                     if (gridBadgeBitmap != null) {
                                         Image(
                                             bitmap = gridBadgeBitmap,

@@ -1,7 +1,7 @@
 package com.example.timecard.ui.profile
 
+import com.example.timecard.ui.common.rememberUploadedImage
 import androidx.compose.foundation.layout.imePadding
-import android.graphics.BitmapFactory
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.RepeatMode
@@ -49,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -363,7 +362,7 @@ private fun BadgeGrid(badges: List<BadgeDefinition>, counts: Map<String, Int>, i
 /** Admin-uploaded badge image if there is one, else the fun icon in black on a round LCARS block. */
 @Composable
 private fun LcarsBadgeArt(def: BadgeDefinition, image: ByteArray?, color: Color, sizeDp: Int) {
-    val bitmap = remember(image) { image?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    val bitmap = rememberUploadedImage(image)
     Box(Modifier.size(sizeDp.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
         if (bitmap != null) Image(bitmap, contentDescription = def.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         else Icon(FunIcons.badge(def.id).vector, contentDescription = def.name, tint = Color.Black, modifier = Modifier.size((sizeDp * 0.5f).dp))

@@ -71,22 +71,27 @@ internal fun lcarsDayValueColor(day: DaySummary): Color = when (day.state) {
  */
 @Composable
 internal fun LcarsWeekOutput(days: List<DaySummary>, weekTotal: Double, weekKey: String, animate: Boolean, modifier: Modifier = Modifier) {
-    val infinite = rememberInfiniteTransition(label = "lcarsWeek")
-    val pulse by infinite.animateFloat(1f, 0.45f, infiniteRepeatable(tween(1200), RepeatMode.Reverse), label = "todayPulse")
-    val scan by infinite.animateFloat(0f, 1f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "scan")
+    val infinite = if (animate) rememberInfiniteTransition(label = "lcarsWeek") else null
+    val pulse = infinite?.animateFloat(1f, 0.45f, infiniteRepeatable(tween(1200), RepeatMode.Reverse), label = "todayPulse")
+    val scan = infinite?.animateFloat(0f, 1f, infiniteRepeatable(tween(3600, easing = LinearEasing)), label = "scan")
 
     Row(modifier.fillMaxWidth().height(226.dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         BoxWithConstraints(Modifier.weight(6.6f)) {
             val tankWidth = (maxWidth - 12.dp * 5) / 6
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
                 days.forEachIndexed { i, day ->
-                    DayTank(day, i, weekKey, animate, if (day.isToday && animate) pulse else 1f, Modifier.width(tankWidth))
+                    DayTank(day, i, weekKey, animate, if (day.isToday) pulse else null, Modifier.width(tankWidth))
                 }
             }
-            if (animate) {
+            if (scan != null) {
+                val travel = maxWidth + 30.dp
                 Box(
                     Modifier
-                        .offset(x = (maxWidth + 30.dp) * scan - 30.dp, y = 28.dp)
+                        .offset {
+                            androidx.compose.ui.unit.IntOffset(
+                                (travel * scan.value - 30.dp).roundToPx(), 28.dp.roundToPx()
+                            )
+                        }
                         .width(2.dp).height(152.dp)
                         .background(Brush.verticalGradient(listOf(Color.Transparent, LcarsClassic.Bluey, Color.Transparent)))
                 )
@@ -108,7 +113,7 @@ internal fun LcarsWeekOutput(days: List<DaySummary>, weekTotal: Double, weekKey:
 }
 
 @Composable
-private fun DayTank(day: DaySummary, index: Int, weekKey: String, animate: Boolean, capAlpha: Float, modifier: Modifier) {
+private fun DayTank(day: DaySummary, index: Int, weekKey: String, animate: Boolean, capAlpha: androidx.compose.runtime.State<Float>?, modifier: Modifier) {
     val color = lcarsDayColor(day)
     val lit = lcarsLitSegments(day)
     // Lit segments count up one at a time; restarts when the week (or the day's level) changes.
@@ -131,7 +136,7 @@ private fun DayTank(day: DaySummary, index: Int, weekKey: String, animate: Boole
             Modifier.fillMaxWidth().height(24.dp)
                 .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
                 .background(if (day.isToday) LcarsClassic.Bluey else color)
-                .graphicsLayer { alpha = capAlpha },
+                .graphicsLayer { alpha = capAlpha?.value ?: 1f },
             contentAlignment = Alignment.Center
         ) { Text(day.label.uppercase(), style = lcarsText(14.sp, Color.Black)) }
         Column(

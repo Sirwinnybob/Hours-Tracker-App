@@ -19,6 +19,16 @@ import java.nio.charset.StandardCharsets
 
 class DirectFileRepository(private val baseDir: File) : FileRepository {
 
+    override fun shopCatalogStamp(): CatalogStamp? {
+        return try {
+            val file = File(baseDir, "shop_catalog.json")
+            val modified = file.lastModified()
+            if (modified > 0L) CatalogStamp(modified, file.length()) else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     override fun loadShopCatalog(): List<ShopItem> = loadShopCatalogInternal(filterPool = true)
 
     override fun loadFullShopCatalog(): List<ShopItem> = loadShopCatalogInternal(filterPool = false)

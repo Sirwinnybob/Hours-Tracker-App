@@ -49,6 +49,46 @@ class SnowballSendingTest {
         }
     }
 
+    @Test fun loginLoadsTheShortcutButDefersArtworkAndNoteRecipientsUntilOpen() = runBlocking {
+        val imageReads = AtomicInteger()
+        val folderScans = AtomicInteger()
+        val catalogReads = AtomicInteger()
+        val item = ShopItem(id = SnowballRules.ITEM_ID, imageFile = "test.png")
+        val repo = Proxy.newProxyInstance(FileRepository::class.java.classLoader, arrayOf(FileRepository::class.java)) {
+                _, method, _ ->
+            when (method.name) {
+                "loadShopCatalog", "loadFullShopCatalog" -> {
+                    catalogReads.incrementAndGet()
+                    listOf(item)
+                }
+                "shopCatalogStamp" -> com.example.timecard.data.repository.CatalogStamp(1, 100)
+                "loadGlobalBinaryFile" -> {
+                    imageReads.incrementAndGet()
+                    byteArrayOf(1)
+                }
+                "listEmployeeFolders" -> {
+                    folderScans.incrementAndGet()
+                    emptyList<String>()
+                }
+                else -> null
+            }
+        } as FileRepository
+        val profile = ProfileViewModel(Application()).also { viewModels += it }
+        val shop = ShopViewModel().also { viewModels += it }
+        shop.initialize(repo, profile)
+        withTimeout(5_000) { while (shop.snowballShortcut == null) delay(5) }
+        repeat(3) { shop.refreshSnowballShortcut(force = false) }
+        assertEquals(1, catalogReads.get())
+        assertEquals(0, imageReads.get())
+        assertEquals(0, folderScans.get())
+        shop.reloadAndMarkSeen()
+        withTimeout(5_000) { while (folderScans.get() == 0) delay(5) }
+        assertEquals(1, imageReads.get())
+        assertEquals(2, catalogReads.get())
+        shop.refreshSnowballShortcut()
+        assertEquals(3, catalogReads.get())
+    }
+
     @Test fun aFreeListingAllowsSendingWithZeroCoins() = runBlocking {
         checkThrow(coins = 0, delivered = true)
     }

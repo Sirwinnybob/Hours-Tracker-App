@@ -120,6 +120,16 @@ class SafFileRepository(
         }
     }
 
+    override fun shopCatalogStamp(): CatalogStamp? {
+        return try {
+            val file = DocumentFile.fromTreeUri(context, treeUri)?.findFile("shop_catalog.json") ?: return null
+            val modified = file.lastModified()
+            if (modified > 0L) CatalogStamp(modified, file.length()) else null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     override fun loadShopCatalog(): List<com.example.timecard.data.model.ShopItem> = loadShopCatalogInternal(filterPool = true)
 
     override fun loadFullShopCatalog(): List<com.example.timecard.data.model.ShopItem> = loadShopCatalogInternal(filterPool = false)

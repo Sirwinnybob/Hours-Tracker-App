@@ -1,8 +1,8 @@
 package com.example.timecard.ui.shop
 
+import com.example.timecard.ui.common.rememberUploadedImage
 import com.example.timecard.ui.snowball.ThemedSnowballIcon
 import com.example.timecard.domain.snowball.SnowballRules
-import android.graphics.BitmapFactory
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -41,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -279,7 +278,7 @@ private fun ActionPill(label: String, state: ShopItemState, isCurrentTheme: Bool
 @Composable
 private fun ItemBlock(item: ShopItem, imageBytes: ByteArray?, themeKey: String?, color: Color, dimmed: Boolean) {
     val shape = RoundedCornerShape(topStart = ROW_H / 2, bottomStart = ROW_H / 2)
-    val bitmap = remember(imageBytes) { imageBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    val bitmap = rememberUploadedImage(imageBytes)
     val fill = when {
         themeKey != null -> ACCENT_UNLOCKS.find { it.first == themeKey }?.second ?: color
         else -> color

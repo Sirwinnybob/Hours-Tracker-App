@@ -3,7 +3,11 @@ package com.example.timecard.data.repository
 import com.example.timecard.data.model.ActivityEvent
 import com.example.timecard.data.model.ShopItem
 
+data class CatalogStamp(val modified: Long, val bytes: Long)
+
 interface FileRepository {
+    /** Null when storage cannot reliably report changes. Always read in that case. */
+    fun shopCatalogStamp(): CatalogStamp? = null
     fun loadShopCatalog(): List<ShopItem>
     /** Like loadShopCatalog but also includes items with inShop=false (reward pool preview). */
     fun loadFullShopCatalog(): List<ShopItem>

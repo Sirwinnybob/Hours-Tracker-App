@@ -1,10 +1,10 @@
 package com.example.timecard.ui.shop
 
+import com.example.timecard.ui.common.rememberUploadedImage
 import com.example.timecard.domain.snowball.SnowballRules
 import com.example.timecard.ui.theme.RetroTextHeading
 import com.example.timecard.ui.theme.RetroHeader
 import com.example.timecard.ui.theme.doubleBeveledBorder
-import android.graphics.BitmapFactory
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -553,9 +552,7 @@ fun ShopItemCard(
     val borderColor = themeColor?.copy(alpha = 0.5f) ?: MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
     val backgroundColor = themeColor?.copy(alpha = 0.1f) ?: MaterialTheme.colorScheme.surface
 
-    val imageBitmap = remember(imageBytes) {
-        imageBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
-    }
+    val imageBitmap = rememberUploadedImage(imageBytes)
 
     // Shared button state
     val interactionSource = remember { MutableInteractionSource() }

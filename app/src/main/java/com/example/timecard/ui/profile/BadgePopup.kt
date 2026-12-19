@@ -1,6 +1,6 @@
 package com.example.timecard.ui.profile
 
-import android.graphics.BitmapFactory
+import com.example.timecard.ui.common.rememberUploadedImage
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -89,12 +88,10 @@ fun BadgePopup(
                         .padding(horizontal = 20.dp, vertical = 14.dp)
                 ) {
                     val imgBytes = badgeImages[def.id]
-                    val decodedBitmap = remember(imgBytes) {
-                        imgBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
-                    }
+                    val decodedBitmap = rememberUploadedImage(imgBytes)
                     if (decodedBitmap != null) {
                         Image(
-                            bitmap = decodedBitmap.asImageBitmap(),
+                            bitmap = decodedBitmap,
                             contentDescription = def.name,
                             contentScale = ContentScale.Fit,
                             modifier = Modifier.size(44.dp).clip(com.example.timecard.ui.theme.timecardShape(RoundedCornerShape(6.dp)))

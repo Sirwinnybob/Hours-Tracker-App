@@ -1,8 +1,8 @@
 package com.example.timecard.ui.shop
 
+import com.example.timecard.ui.common.rememberUploadedImage
 import com.example.timecard.ui.snowball.ThemedSnowballIcon
 import com.example.timecard.domain.snowball.SnowballRules
-import android.graphics.BitmapFactory
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -39,7 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -234,7 +233,7 @@ private fun MartRow(
     onTry: () -> Unit,
     onAction: () -> Unit
 ) {
-    val bitmap = remember(imageBytes) { imageBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() } }
+    val bitmap = rememberUploadedImage(imageBytes)
     val label = martButtonLabel(state, themeKey != null, isCurrentTheme, item.quantity != null)
     val actionable = state == ShopItemState.CanBuy || (state == ShopItemState.Owned && label == "USE IT")
     Row(

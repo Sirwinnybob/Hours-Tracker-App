@@ -1,5 +1,6 @@
 package com.example.timecard.ui.timesheet
 
+import com.example.timecard.ui.common.rememberUploadedImage
 import com.example.timecard.ui.snowball.ThemedSnowballIcon
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedContent
@@ -33,6 +34,9 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -70,7 +74,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.clickable
-import android.graphics.BitmapFactory
 import android.widget.Toast
 import com.example.timecard.ui.shop.ShopViewModel
 import com.example.timecard.ui.shop.ShopThrowSnowball
@@ -78,7 +81,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import com.example.timecard.ui.theme.AntonioFontFamily
 import com.example.timecard.ui.theme.ErrorRed
@@ -202,10 +204,14 @@ fun TimesheetScreen(
         }
     } else null
 
-    LaunchedEffect(employeeId, shopViewModel) {
-        while (shopViewModel != null) {
-            runCatching { shopViewModel.refreshSnowballShortcut() }
-            delay(5_000)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(employeeId, shopViewModel, lifecycle) {
+        if (shopViewModel == null) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                runCatching { shopViewModel.refreshSnowballShortcut(force = false) }
+                delay(5_000)
+            }
         }
     }
     val snowballResult = shopViewModel?.limitedClaimResult
@@ -1164,11 +1170,7 @@ fun TimesheetScreen(
                                     val profile = profileViewModel.profile
                                     val avatarImage = profileViewModel.avatarImage
                                     AvatarTile(look, profile.streaks.currentDaily, onClick = { navController.navigate("settings") }) {
-                                        val bitmap = remember(avatarImage, profile.avatar) {
-                                            if (profile.avatar == "custom" && avatarImage != null) {
-                                                BitmapFactory.decodeByteArray(avatarImage, 0, avatarImage.size)?.asImageBitmap()
-                                            } else null
-                                        }
+                                        val bitmap = rememberUploadedImage(avatarImage.takeIf { profile.avatar == "custom" }, 44)
                                         if (bitmap != null) {
                                             Image(bitmap = bitmap, contentDescription = "Profile", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                                         } else {

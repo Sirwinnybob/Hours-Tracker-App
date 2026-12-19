@@ -11,7 +11,9 @@ import com.example.timecard.data.model.TimecardData
 import com.example.timecard.data.repository.FileRepository
 import com.example.timecard.domain.ChallengeEngine
 import com.google.gson.Gson
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class ChallengeProgress(
     val challenge: Challenge,
@@ -38,22 +40,17 @@ class ChallengesViewModel : ViewModel() {
         viewModelScope.launch {
             isLoading = true
             try {
-                val challenges = repository.loadChallenges()
-                if (challenges.isEmpty()) {
-                    challengeProgress = emptyList()
-                    return@launch
-                }
-
-                val weekJson = repository.loadFile(employeeName, weekDate)
-                val timecard = weekJson?.let {
-                    try { gson.fromJson(it, TimecardData::class.java) } catch (_: Exception) { null }
-                }
-
-                challengeProgress = challenges.map { ch ->
-                    val prog = if (timecard != null) ChallengeEngine.computeProgress(ch, timecard) else 0.0
-                    val logKey = "${ch.id}_$weekDate"
-                    val done = profile.challengeLog.containsKey(logKey) || prog >= 1.0
-                    ChallengeProgress(ch, prog, done)
+                challengeProgress = withContext(Dispatchers.IO) {
+                    val challenges = repository.loadChallenges()
+                    if (challenges.isEmpty()) return@withContext emptyList()
+                    val timecard = repository.loadFile(employeeName, weekDate)?.let {
+                        try { gson.fromJson(it, TimecardData::class.java) } catch (_: Exception) { null }
+                    }
+                    challenges.map { ch ->
+                        val progress = timecard?.let { ChallengeEngine.computeProgress(ch, it) } ?: 0.0
+                        val done = profile.challengeLog.containsKey("${ch.id}_$weekDate") || progress >= 1.0
+                        ChallengeProgress(ch, progress, done)
+                    }
                 }
             } finally {
                 isLoading = false

@@ -61,6 +61,7 @@ object StatsCalculator {
         activeWeekDate: String,
         isViewingPrevious: Boolean,
         currentData: TimecardData?,
+        decoder: WeekDecoder = WeekDecoder(),
         loadFile: (String, String) -> String?
     ): Pair<List<JobSearchResult>, Double> {
         val results = mutableListOf<JobSearchResult>()
@@ -73,7 +74,7 @@ object StatsCalculator {
             } else {
                 val json = loadFile(employeeName, date) ?: continue
                 try {
-                    com.google.gson.Gson().fromJson(json, TimecardData::class.java)
+                    decoder.decode(date, json)
                 } catch (e: Exception) {
                     null
                 }

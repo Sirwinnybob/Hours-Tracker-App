@@ -1,5 +1,6 @@
 package com.example.timecard.ui.profile
 
+import com.example.timecard.ui.common.rememberUploadedImage
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -28,12 +29,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -112,9 +111,7 @@ internal fun RetroProfileContent(
         if (uri != null) decodeAvatarBytes(context, uri)?.let { profileViewModel.saveCustomAvatar(it) }
     }
     val avatarBitmap = if (profile.avatar == "custom") {
-        profileViewModel.avatarImage?.let { bytes ->
-            remember(bytes) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
-        }
+        rememberUploadedImage(profileViewModel.avatarImage)
     } else null
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -409,9 +406,7 @@ private fun RetroBadgeTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val bitmap = image?.let { bytes ->
-        remember(bytes) { BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap() }
-    }
+    val bitmap = rememberUploadedImage(image)
     Box(modifier = modifier) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

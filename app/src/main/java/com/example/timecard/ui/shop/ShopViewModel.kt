@@ -30,8 +30,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 
 data class EmployeeRecipient(val folderName: String, val displayName: String?)
@@ -81,9 +81,18 @@ class ShopViewModel : ViewModel() {
     var snowballShortcut by mutableStateOf<ShopItem?>(null)
         private set
 
-    suspend fun refreshSnowballShortcut() {
-        val repo = repository ?: return
+    private var catalogRefresh = CatalogRefresh()
+    private val shortcutMutex = Mutex()
+    private var catalogJob: Job? = null
+
+    suspend fun refreshSnowballShortcut(force: Boolean = true) = shortcutMutex.withLock {
+        val repo = repository ?: return@withLock
+        val refresh = catalogRefresh
+        val stamp = withContext(Dispatchers.IO) { repo.shopCatalogStamp() }
+        if (!force && !refresh.needsRead(stamp)) return@withLock
         val catalog = withContext(Dispatchers.IO) { repo.loadFullShopCatalog() }
+        if (refresh !== catalogRefresh) return@withLock
+        refresh.loaded(stamp.takeIf { catalog.isNotEmpty() })
         snowballShortcut = availableSnowball(catalog)
         items = items.filterNot { it.id == SnowballRules.ITEM_ID } + listOfNotNull(snowballShortcut)
     }
@@ -104,6 +113,12 @@ class ShopViewModel : ViewModel() {
         get() = profileViewModel?.profile?.coins ?: 0
 
     fun initialize(repo: FileRepository?, profileVM: ProfileViewModel) {
+        catalogJob?.cancel()
+        catalogRefresh = CatalogRefresh()
+        recipients = emptyList()
+        snowballTargets = emptyList()
+        itemImages = emptyMap()
+        snowballShortcut = null
         this.repository = repo
         this.profileViewModel = profileVM
         loadCatalog(markSeenOnLoad = false)
@@ -142,7 +157,9 @@ class ShopViewModel : ViewModel() {
 
         val isWinston = currentEmployeeId == "389" // Winston's PIN — full unfiltered shop catalog
 
-        viewModelScope.launch {
+        catalogJob?.cancel()
+        catalogJob = viewModelScope.launch {
+            val stamp = withContext(Dispatchers.IO) { repo.shopCatalogStamp() }
             val loadedItems = withContext(Dispatchers.IO) {
                 if (isWinston) repo.loadFullShopCatalog() else repo.loadShopCatalog()
             }
@@ -154,7 +171,8 @@ class ShopViewModel : ViewModel() {
                     .thenBy { it.category }
                     .thenBy { it.title }
             )
-            snowballShortcut = availableSnowball(loadedItems)
+            snowballShortcut = currentSnowball
+            catalogRefresh.loaded(stamp.takeIf { loadedItems.isNotEmpty() })
 
             // Compute which special items the user hasn't seen yet
             val seenIds = profileViewModel?.profile?.seenSpecialItems ?: emptyList()
@@ -167,6 +185,21 @@ class ShopViewModel : ViewModel() {
                     newSpecialItems = emptyList()
                 }
             }
+
+            // The shortcut is available outside the shop. Artwork and note recipients
+            // are only needed when a shop opens.
+            snowballTargets = withContext(Dispatchers.IO) {
+                try {
+                    val json = repo.loadEmployeeList() ?: return@withContext emptyList()
+                    val type = object : com.google.gson.reflect.TypeToken<List<Employee>>() {}.type
+                    val employees: List<Employee> = Gson().fromJson(json, type) ?: emptyList()
+                    snowballTargetsFrom(employees, currentEmployeeId) { parseName(it) }
+                } catch (e: Exception) {
+                    Log.e("ShopVM", "Couldn't load coworkers for snowballs", e)
+                    emptyList()
+                }
+            }
+            if (!markSeenOnLoad) return@launch
 
             // Load images for items that have an imageFile path set
             val loadedImages = withContext(Dispatchers.IO) {
@@ -240,18 +273,6 @@ class ShopViewModel : ViewModel() {
                 list.sortedBy { it.displayName?.lowercase() ?: it.folderName.lowercase() }
             }
             recipients = loadedRecipients
-
-            snowballTargets = withContext(Dispatchers.IO) {
-                try {
-                    val json = repo.loadEmployeeList() ?: return@withContext emptyList()
-                    val type = object : com.google.gson.reflect.TypeToken<List<Employee>>() {}.type
-                    val employees: List<Employee> = Gson().fromJson(json, type) ?: emptyList()
-                    snowballTargetsFrom(employees, currentEmployeeId) { parseName(it) }
-                } catch (e: Exception) {
-                    Log.e("ShopVM", "Couldn't load coworkers for snowballs", e)
-                    emptyList()
-                }
-            }
         }
     }
 

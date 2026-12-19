@@ -1,8 +1,8 @@
 package com.example.timecard.ui.profile
 
+import com.example.timecard.ui.common.rememberUploadedImage
 import com.example.timecard.ui.theme.christmasSheet
 import com.example.timecard.ui.theme.doubleBeveledBorder
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -455,12 +454,10 @@ fun LeaderboardModal(
                                     ) {
                                         // Avatar preview (only if custom and bytes exist)
                                         val avatarBytes = entry.avatarBytes
-                                        val decodedAvatarBitmap = remember(avatarBytes) {
-                                            avatarBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
-                                        }
+                                        val decodedAvatarBitmap = rememberUploadedImage(avatarBytes, 32)
                                         if (decodedAvatarBitmap != null) {
                                             Image(
-                                                bitmap = decodedAvatarBitmap.asImageBitmap(),
+                                                bitmap = decodedAvatarBitmap,
                                                 contentDescription = null,
                                                 contentScale = ContentScale.Crop,
                                                 modifier = Modifier
@@ -529,12 +526,10 @@ fun LeaderboardModal(
 
                                     // Avatar
                                     val avatarBytes = entry.avatarBytes
-                                    val decodedAvatarBitmap2 = remember(avatarBytes) {
-                                        avatarBytes?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
-                                    }
+                                    val decodedAvatarBitmap2 = rememberUploadedImage(avatarBytes, 32)
                                     if (decodedAvatarBitmap2 != null) {
                                         Image(
-                                            bitmap = decodedAvatarBitmap2.asImageBitmap(),
+                                            bitmap = decodedAvatarBitmap2,
                                             contentDescription = null,
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier

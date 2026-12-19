@@ -7,6 +7,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class StatsCalculatorTest {
+    @Test fun parsedWeeksReuseUnchangedContentAndInvalidateOnEdits() {
+        val decoder = WeekDecoder()
+        val date = "2026-12-14"
+        val initial = TimecardData("Test", date, "", listOf(TimecardRow(job = "A", mon = "2")))
+        val json = Gson().toJson(initial)
+        val first = decoder.decode(date, json)
+        org.junit.Assert.assertSame(first, decoder.decode(date, json.toCharArray().concatToString()))
+        val edit = initial.copy(rows = listOf(TimecardRow(job = "A", mon = "4")))
+        assertEquals("4", decoder.decode(date, Gson().toJson(edit))!!.rows.single().mon)
+    }
+
     @Test
     fun `job history keeps the year and phase through saving and searching`() {
         val activeWeek = "2028-01-10"
