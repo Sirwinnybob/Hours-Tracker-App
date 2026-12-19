@@ -153,3 +153,27 @@ same water: `ui/theme/RainWater.kt` and `RainWaterDrawing.kt` are the same files
 ```json
 { "id": "accent_oregonrain", "title": "Oregon Rain", "description": "A calm grey rain that gathers and drips down the screen.", "price": 500, "category": "theme", "icon": "🌧️", "inShop": true, "isSpecial": true }
 ```
+
+## Galaxy
+
+An original space-opera theme. The key is still `starwars` (Shop item `accent_starwars`), so
+people who own it keep it; the name shown everywhere is Galaxy. Same standard layout; deep space
+behind see-through navy panels with two cut corners, gold brackets and gold titles.
+
+- **Code**: `ui/theme/GalaxyTheme.kt` (colors, `GalaxySkin`, typography),
+  `ui/timesheet/standard/GalaxyLook.kt` (standard-layout colors, "Jump to the weekend" words) and
+  `GalaxyChrome.kt` (space backdrop, panels, header line, jump card, day mark, dialog backdrop,
+  the light-speed jump). `TimecardColors.galaxy` / `StandardLook.galaxy` say when it is on.
+- **Space**: a nebula and a ringed planet with a moon, drawn once and cached; stars at three depths
+  drift slowly left and twinkle on their own layer.
+- **Jump to the weekend card**: the week's hours charge the jump, "8.25 hours to go", "79% charged",
+  ten gold cells. A full week is 40 hours.
+- **Light speed**: when a day's hours reach the target the stars stretch into lines that rush out
+  from the middle (same trigger as the Christmas snow burst).
+- **Snowball**: the armored battle ball (`ui/snowball/SnowballStation.kt`, the same file in
+  KKCSheetTracker). It drifts in, charges one glowing port, fires a fast icy ball that grows toward
+  the screen and bursts with rays and ice shards. The throw takes 3.8 s instead of the usual time.
+- **Fonts**: Saira (a static wide black cut, renamed "Saira Wide Black") for titles, Rajdhani for
+  text and Share Tech Mono for hours. Licenses (OFL) are in `docs/font-licenses/`.
+- **Battery**: runs on the Christmas clock, like Oregon Rain.
+- **Keep it original**: no names, logos, characters, ships, lettering or opening text from any film.

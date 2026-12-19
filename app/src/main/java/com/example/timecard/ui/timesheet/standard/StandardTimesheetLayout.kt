@@ -76,6 +76,10 @@ internal fun StandardTimesheetBody(
         ChristmasTimesheetBody(look, christmas, uiState, days, shares, activeJobs, canUndo, canRedo, actions, shopLabel, onShop, onSnowball, onStats, bottomPadding, coins, firstName, modifier)
         return
     }
+    if (look.galaxy != null) {
+        GalaxyTimesheetBody(look, uiState, days, shares, activeJobs, canUndo, canRedo, actions, shopLabel, onShop, onSnowball, onStats, bottomPadding, coins, modifier)
+        return
+    }
 
     LazyColumn(
         // imePadding: the list ends at the keyboard, so a focused hour cell on a low row scrolls into view.
@@ -185,6 +189,86 @@ private fun ChristmasTimesheetBody(
                     ChristmasShopCard(look, skin, coins, onShop, onSnowball, Modifier.weight(1f))
                     ChristmasCountdownCard(look, skin, firstName, Modifier.weight(1f))
                 }
+            }
+        }
+    }
+}
+
+/**
+ * The same body in Galaxy: the week and grid, then where the week went, the shop and the jump to the
+ * weekend. On a wide (landscape tablet) screen those three sit in a column on the right, like the
+ * mockup. A day reaching its target makes the jump to light speed (GalaxyChrome.kt).
+ */
+@Composable
+private fun GalaxyTimesheetBody(
+    look: StandardLook,
+    uiState: TimesheetUiState,
+    days: List<DaySummary>,
+    shares: List<JobShare>,
+    activeJobs: List<ActiveJob>,
+    canUndo: Boolean,
+    canRedo: Boolean,
+    actions: GridActions,
+    shopLabel: String?,
+    onShop: () -> Unit,
+    onSnowball: (() -> Unit)?,
+    onStats: () -> Unit,
+    bottomPadding: Dp,
+    coins: Int,
+    modifier: Modifier
+) {
+    val weekStart = weekStartOf(uiState.activeWeekDate)
+    val wide = LocalConfiguration.current.screenWidthDp >= 960
+
+    // Light-speed jump when a day's hours reach the target. The first look at a week (and loading) never jumps.
+    val fx = LocalChristmasEffects.current
+    val met = days.map { it.state == DayState.Met }
+    val seenMet = remember(uiState.activeWeekDate, uiState.isViewingPrevious) { arrayOfNulls<List<Boolean>>(1) }
+    LaunchedEffect(met, uiState.isDataLoaded) {
+        if (!uiState.isDataLoaded) return@LaunchedEffect
+        if (dayJustMet(seenMet[0], met)) fx?.burst()
+        seenMet[0] = met
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxSize().imePadding(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = bottomPadding),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (wide) {
+            item(key = "galaxy-wide") {
+                Row(Modifier.widthIn(max = 1240.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        WeekStripCard(look, days, uiState.getGrandTotal(), weekRangeLabel(weekStart), uiState.isViewingPrevious, shopLabel, onShop)
+                        TimesheetGridCard(look, uiState, days, activeJobs, canUndo, canRedo, actions)
+                    }
+                    Column(Modifier.width(300.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        WeekSplitCard(look, shares, onStats, compact = true)
+                        StandardShopCard(look, coins, onShop, onSnowball)
+                        JumpToWeekendCard(look, uiState.getGrandTotal())
+                    }
+                }
+            }
+        } else {
+            item(key = "week") {
+                Box(Modifier.widthIn(max = 1100.dp)) {
+                    WeekStripCard(look, days, uiState.getGrandTotal(), weekRangeLabel(weekStart), uiState.isViewingPrevious, shopLabel, onShop)
+                }
+            }
+            item(key = "grid") {
+                Box(Modifier.widthIn(max = 1100.dp)) {
+                    TimesheetGridCard(look, uiState, days, activeJobs, canUndo, canRedo, actions)
+                }
+            }
+            item(key = "jump") {
+                Box(Modifier.widthIn(max = 1100.dp)) { JumpToWeekendCard(look, uiState.getGrandTotal()) }
+            }
+            item(key = "shop") {
+                Box(Modifier.widthIn(max = 1100.dp)) { StandardShopCard(look, coins, onShop, onSnowball) }
+            }
+            item(key = "split") {
+                Box(Modifier.widthIn(max = 1100.dp)) { WeekSplitCard(look, shares, onStats) }
             }
         }
     }

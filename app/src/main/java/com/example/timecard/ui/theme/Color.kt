@@ -262,25 +262,6 @@ val LcarsChartColors = listOf(
 )
 val TableHeaderLcars = Color(0xFF3A3450)
 
-// Star Wars Theme (Original Trilogy — deep space, iconic crawl yellow)
-val StarWarsBackground = Color(0xFF05080F)
-val StarWarsBackgroundTo = Color(0xFF080D18)
-val StarWarsSurface = Color(0xFF0D1424)
-val StarWarsInput = Color(0xFF141E38)
-val StarWarsTextPrimary = Color(0xFFFFE81F)
-val StarWarsTextHeading = Color(0xFFFFF5A0)
-val StarWarsTextSecondary = Color(0xFFB8A020)
-val StarWarsTextTotal = Color(0xFFFFD700)
-val StarWarsBorder = Color(0xFF1A2645)
-val StarWarsAccent = Color(0xFFFFE81F)
-
-val StarWarsChartColors = listOf(
-    Color(0xFFFFE81F), Color(0xFFFFD700), Color(0xFFFF8C00), Color(0xFFB8A020),
-    Color(0xFFC0C0C0), Color(0xFFFFCC00), Color(0xFFFF6B00), Color(0xFFD4AF37),
-    Color(0xFFFFF5A0), Color(0xFFE6C619)
-)
-val TableHeaderStarWars = Color(0xFF141E38)
-
 // Landing screen gradients
 val LandingGradientStart = Color(0xFF0F0C29)
 val LandingGradientMid = Color(0xFF302B63)
@@ -315,9 +296,6 @@ val LcarsLandingGradientStart = Color(0xFF000000)
 val LcarsLandingGradientMid = Color(0xFF1A0800)
 val LcarsLandingGradientEnd = Color(0xFF000000)
 
-val StarWarsLandingGradientStart = Color(0xFF020408)
-val StarWarsLandingGradientMid = Color(0xFF0A0F1E)
-val StarWarsLandingGradientEnd = Color(0xFF020814)
 
 // UI accent colors
 val AccentBlue = Color(0xFF667EEA)

@@ -619,10 +619,10 @@ fun TimecardApp(
                         darkTheme = colors.isDark,
                         // Christmas themes give the bar its own glass (green knit / night navy), see ChristmasSkin.
                         htColors = kkcNavColorsFromHt(
-                            accent = colors.christmas?.navAccent ?: colors.rain?.navAccent ?: colors.accent,
-                            textSecondary = colors.christmas?.navInk ?: colors.rain?.navInk ?: colors.textSecondary,
-                            pill = colors.christmas?.navPill ?: colors.rain?.navPill ?: colors.hover,
-                            surface = colors.christmas?.navGlass ?: colors.rain?.navGlass ?: colors.surface,
+                            accent = colors.christmas?.navAccent ?: colors.rain?.navAccent ?: colors.galaxy?.navAccent ?: colors.accent,
+                            textSecondary = colors.christmas?.navInk ?: colors.rain?.navInk ?: colors.galaxy?.navInk ?: colors.textSecondary,
+                            pill = colors.christmas?.navPill ?: colors.rain?.navPill ?: colors.galaxy?.navPill ?: colors.hover,
+                            surface = colors.christmas?.navGlass ?: colors.rain?.navGlass ?: colors.galaxy?.navGlass ?: colors.surface,
                             error = scheme.error,
                             onError = scheme.onError
                         ),

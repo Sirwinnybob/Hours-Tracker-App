@@ -1107,21 +1107,23 @@ fun TimesheetScreen(
                 // Christmas themes (ui/theme/ChristmasTheme.kt): a scene behind the cards, a trim under the
                 // header and snow. The snow sleeps 45 s after the last touch (see ChristmasChrome.kt).
                 val christmas = look.christmas
+                // Galaxy (ui/theme/GalaxyTheme.kt) shares the same clock and effects: drifting stars, light-speed jump.
+                val galaxy = look.galaxy
                 val surfaceSnow = com.example.timecard.ui.theme.LocalChristmasSnowClock.current
                 val christmasMotion = surfaceSnow?.motion ?: remember { com.example.timecard.ui.timesheet.standard.ChristmasMotion() }
-                val christmasClock = surfaceSnow?.seconds ?: com.example.timecard.ui.timesheet.standard.rememberChristmasClock(christmasMotion, kkcAnimDisabled, enabled = christmas != null)
+                val christmasClock = surfaceSnow?.seconds ?: com.example.timecard.ui.timesheet.standard.rememberChristmasClock(christmasMotion, kkcAnimDisabled, enabled = christmas != null || galaxy != null)
                 // Extras (ChristmasExtras.kt): snow burst when a day's hours are met, shake to snow, ring the tree.
                 val christmasFx = com.example.timecard.ui.timesheet.standard.rememberChristmasEffects(christmasMotion, kkcAnimDisabled)
                 val christmasMovesOk = com.example.timecard.ui.theme.rememberRetroMotion() && !kkcAnimDisabled
                 com.example.timecard.ui.timesheet.standard.ChristmasShakeToSnow(christmasFx, enabled = christmas != null && christmasMovesOk)
                 androidx.compose.runtime.CompositionLocalProvider(
-                    com.example.timecard.ui.timesheet.standard.LocalChristmasEffects provides (if (christmas != null) christmasFx else null)
+                    com.example.timecard.ui.timesheet.standard.LocalChristmasEffects provides (if (christmas != null || galaxy != null) christmasFx else null)
                 ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(
-                            if (christmas != null) Modifier.pointerInput(christmasMotion) {
+                            if (christmas != null || galaxy != null) Modifier.pointerInput(christmasMotion) {
                                 awaitPointerEventScope {
                                     while (true) {
                                         awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
@@ -1139,6 +1141,10 @@ fun TimesheetScreen(
                     // far rain. The water on the cards is drawn over the window by TimecardApp (RainFrontWater).
                     if (look.rain != null) {
                         com.example.timecard.ui.timesheet.standard.OregonRainBackdrop()
+                    }
+                    // Galaxy: deep space, a nebula, drifting stars and a ringed planet behind the panels.
+                    if (galaxy != null) {
+                        com.example.timecard.ui.timesheet.standard.GalaxyBackdrop(christmasClock)
                     }
                 Box(
                     modifier = Modifier
@@ -1187,6 +1193,9 @@ fun TimesheetScreen(
                         if (look.rain != null) {
                             com.example.timecard.ui.timesheet.standard.OregonRainHeaderTrim()
                         }
+                        if (galaxy != null) {
+                            com.example.timecard.ui.timesheet.standard.GalaxyHeaderTrim()
+                        }
                         if (uiState.isLockedByAnotherUser) {
                             StandardLockedNotice(look, Modifier.weight(1f))
                         } else {
@@ -1225,6 +1234,9 @@ fun TimesheetScreen(
                 }
                     if (christmas != null) {
                         com.example.timecard.ui.timesheet.standard.ChristmasEffectsLayer(christmas, christmasFx)
+                    }
+                    if (galaxy != null) {
+                        com.example.timecard.ui.timesheet.standard.GalaxyEffectsLayer(christmasFx)
                     }
                 }
                 } // CompositionLocalProvider

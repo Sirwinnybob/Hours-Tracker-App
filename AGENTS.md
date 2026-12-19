@@ -32,7 +32,7 @@ This repository contains an Android application project.
   - Standard HT theme (no immersive theme equipped) → KKC's colors. The payload carries BOTH KKC sets
     (`*_light` / `*_dark` extras); `TimecardApp` picks with `darkTheme = colors.isDark` — HT's EFFECTIVE mode,
     so the moon toggle re-colors live and immersive themes that force light/dark are respected.
-  - Any equipped HT theme (Sunrise, Twilight/Midnight, Isle/Ocean, Daybreak, Red, Sunset, Star Wars) →
+  - Any equipped HT theme (Sunrise, Twilight/Midnight, Isle/Ocean, Daybreak, Red, Sunset, Galaxy) →
     that theme's colors (`kkcNavColorsFromHt`: accent / textSecondary / hover pill / surface glass / error badge), never bold.
   - Retro → no glass bar. `kkcnav/KkcRetroNav.kt` is a Windows-95 taskbar (Start button, one task button per
     destination with badges, tray clock). The timesheet's `RetroFrame` carries it as `bottomBar`

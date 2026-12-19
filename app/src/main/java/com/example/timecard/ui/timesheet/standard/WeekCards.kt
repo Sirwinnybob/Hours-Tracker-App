@@ -90,6 +90,7 @@ private fun DayTile(look: StandardLook, day: DaySummary, modifier: Modifier) {
             Text(day.label, color = look.text, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
             look.christmas?.let { skin -> if (day.state == DayState.Met) ChristmasDayMark(skin) }
             if (look.rain != null && day.state == DayState.Met) RainDayMark()
+            if (look.galaxy != null && day.state == DayState.Met) GalaxyDayMark()
             Text(day.date, color = look.text2, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         Text(
