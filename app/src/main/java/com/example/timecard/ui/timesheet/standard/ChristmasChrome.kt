@@ -29,6 +29,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,6 +84,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 // Drawing for the two Christmas themes on the standard layout (look and logic: ChristmasLook.kt).
@@ -109,6 +112,12 @@ internal class ChristmasMotion {
 }
 
 /**
+ * True while a snowball flies at the screen (SnowballHost): snow, rain and stars hold still under
+ * it, so a slow tablet spends its frames on the snowball. They stay on screen.
+ */
+internal val LocalSnowHeld = staticCompositionLocalOf<State<Boolean>> { mutableStateOf(false) }
+
+/**
  * Seconds of Christmas motion so far. Read it only in draw code (Canvas, drawWithCache) so that a
  * tick redraws without recomposing. Holds still when idle or when animations are off.
  */
@@ -117,10 +126,16 @@ internal fun rememberChristmasClock(motion: ChristmasMotion, kkcAnimDisabled: Bo
     val systemMotion = rememberRetroMotion()
     val seconds = remember { mutableFloatStateOf(0f) }
     val awake = motion.awake
-    LaunchedEffect(awake, systemMotion, kkcAnimDisabled, enabled) {
+    val held = LocalSnowHeld.current
+    LaunchedEffect(held, awake, systemMotion, kkcAnimDisabled, enabled) {
         if (!awake || !enabled) return@LaunchedEffect
         var lastDrawn = 0L
         while (snowShouldRun(SystemClock.uptimeMillis(), motion.lastTouchMs, systemMotion, kkcAnimDisabled)) {
+            // Waits here rather than recomposing, and carries on from the same moment.
+            if (held.value) {
+                snapshotFlow { held.value }.first { !it }
+                lastDrawn = 0L
+            }
             withFrameNanos { now ->
                 if (snowFrameDue(now, lastDrawn)) {
                     if (lastDrawn != 0L) seconds.floatValue += (now - lastDrawn) / 1_000_000_000f

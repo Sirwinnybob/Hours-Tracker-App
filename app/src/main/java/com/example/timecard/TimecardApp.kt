@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,6 +28,7 @@ import com.example.timecard.kkcnav.KkcNavBar
 import com.example.timecard.kkcnav.KkcNavBarPayload
 import com.example.timecard.ui.timesheet.standard.standardLookSource
 import com.example.timecard.ui.timesheet.standard.ChristmasFrontSnow
+import com.example.timecard.ui.timesheet.standard.LocalSnowHeld
 import com.example.timecard.kkcnav.KkcNavBarSource
 import com.example.timecard.kkcnav.KkcReturnNavigation
 import com.example.timecard.kkcnav.kkcNavBarSource
@@ -394,12 +396,19 @@ fun TimecardApp(
             }
         }
 
+        val snowballFlying = remember { mutableStateOf(false) }
+        CompositionLocalProvider(LocalSnowHeld provides snowballFlying) {
         ChristmasSnowScope(colors.christmas, kkcNavBar?.animDisabled == true) {
         RainScope(colors.rain, kkcNavBar?.animDisabled == true) {
         // Snowballs coworkers threw at the logged-in person land over everything (SnowballHost.kt).
         val snowballPin = loggedInEmployee?.id
         val snowballRepo = remember(snowballPin) { snowballPin?.let { loginViewModel.getRepository(context) } }
-        SnowballHost(pin = snowballPin, repo = snowballRepo, profileViewModel = profileViewModel) {
+        SnowballHost(
+            pin = snowballPin,
+            repo = snowballRepo,
+            profileViewModel = profileViewModel,
+            onFlying = { snowballFlying.value = it }
+        ) {
         Box(modifier = Modifier.fillMaxSize().wakeChristmasSnow().wakeRain()) {
         Box(
             modifier = Modifier
@@ -685,6 +694,7 @@ fun TimecardApp(
         } // SnowballHost
         } // RainScope
         } // ChristmasSnowScope
+        } // LocalSnowHeld
     }
 }
 

@@ -18,6 +18,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.example.timecard.data.repository.FileRepository
 import com.example.timecard.data.repository.loadSnowballOffer
 import com.example.timecard.domain.snowball.Snowball
@@ -50,12 +51,16 @@ class RepositorySnowballStore(private val repo: FileRepository) : SnowballStore 
         repo.saveInDir(pin, SnowballRules.INBOX_DIR, fileName, json) == "SUCCESS"
 }
 
+/** How often an open app looks for a waiting snowball to get ready. */
+private const val PEEK_MS = 60_000L
+
 /** Snowballs wait for a touch and remain until the recipient wipes or shakes them away. */
 @Composable
 fun SnowballHost(
     pin: String?,
     repo: FileRepository?,
     profileViewModel: ProfileViewModel? = null,
+    onFlying: (Boolean) -> Unit = {},
     content: @Composable () -> Unit
 ) {
     val store = remember(repo) { repo?.let { RepositorySnowballStore(it) } }
@@ -68,13 +73,12 @@ fun SnowballHost(
     var returnPrompt by remember(pin) { mutableStateOf<SnowballReturnPromptUi?>(null) }
     val myLook = LocalSnowballIcon.current
 
-    fun land(volley: List<Snowball>) {
-        val who = pin ?: return
-        if (showing != null) return
-        returnPrompt = null
-        showingVolley = volley
+    // Waiting for the next touch; its pictures are made now, so the flight starts smoothly.
+    var upcoming by remember(pin) { mutableStateOf<SnowballHitUi?>(null) }
+
+    fun hitFor(volley: List<Snowball>, who: String): SnowballHitUi {
         val target = SnowballRules.returnTarget(volley, who)
-        showing = SnowballHitUi(
+        return SnowballHitUi(
             key = volley.first().id,
             seeds = volley.take(SnowballRules.MAX_SPLATS).map { it.seed },
             whoGotYou = SnowballRules.whoGotYou(volley),
@@ -85,8 +89,40 @@ fun SnowballHost(
         )
     }
 
+    fun land(volley: List<Snowball>) {
+        val who = pin ?: return
+        if (showing != null) return
+        returnPrompt = null
+        showingVolley = volley
+        showing = hitFor(volley, who)
+    }
+
     val lifecycleOwner = LocalLifecycleOwner.current
     val currentPin by rememberUpdatedState(pin)
+
+    // Looks for a waiting snowball while the app is open, only to get its pictures ready. It still
+    // lands on the next touch.
+    val nothingShowing = showing == null
+    LaunchedEffect(pin, inbox, nothingShowing, lifecycleOwner) {
+        val who = pin ?: return@LaunchedEffect
+        val box = inbox ?: return@LaunchedEffect
+        if (!nothingShowing) return@LaunchedEffect
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            try {
+                while (true) {
+                    val now = System.currentTimeMillis()
+                    val decision = lock.withLock {
+                        withContext(Dispatchers.IO) { runCatching { box.check(who, now) }.getOrDefault(SnowballDecision.Nothing) }
+                    }
+                    upcoming = (decision as? SnowballDecision.Land)?.let { hitFor(it.volley, who) }
+                    delay(if (decision is SnowballDecision.WaitUntil) (decision.atMs - now).coerceIn(1_000L, PEEK_MS) else PEEK_MS)
+                }
+            } finally {
+                // Closed or moved on: give the memory back. A hit that is showing keeps its own.
+                upcoming = null
+            }
+        }
+    }
 
     // Hide an already-open return prompt when the synced shop listing is withdrawn.
     LaunchedEffect(pin, repo, returnPrompt?.key) {
@@ -214,6 +250,8 @@ fun SnowballHost(
                 }
             },
             onDismissReturn = { returnPrompt = null },
+            upcoming = upcoming,
+            onFlying = onFlying,
             content = content
         )
     }
