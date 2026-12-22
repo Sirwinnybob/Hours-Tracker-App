@@ -14,8 +14,8 @@ android {
         applicationId = "com.example.timecard"
         minSdk = 24
         targetSdk = 36
-        versionCode = 198
-        versionName = "4.0.30"
+        versionCode = 199
+        versionName = "4.0.31"
     }
 
     val localProperties = Properties()
