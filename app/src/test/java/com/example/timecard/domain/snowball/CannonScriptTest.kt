@@ -121,6 +121,20 @@ class CannonScriptTest {
     }
 
     @Test
+    fun `the elf moves between poses without jumping`() {
+        val step = 0.001f
+        for (i in 1..(DURATION / step).toInt()) {
+            val a = frame((i - 1) * step).joints
+            val b = frame(i * step).joints
+            for ((name, p, q) in listOf(
+                Triple("hip", a.hip, b.hip), Triple("head", a.head, b.head),
+                Triple("left hand", a.lHand, b.lHand), Triple("right hand", a.rHand, b.rHand),
+                Triple("left foot", a.lFoot, b.lFoot), Triple("right foot", a.rFoot, b.rFoot)
+            )) assertTrue("$name jumped at t=${i * step}", hypot(p.x - q.x, p.y - q.y) < 4f)
+        }
+    }
+
+    @Test
     fun `smoke puffs are seeded and fade out`() {
         val a = CannonScript.puffs(0.3f, CannonScript.MUZZLE, CannonScript.DIR, 10, 11, 1f, 500f, 40f)
         assertEquals(a, CannonScript.puffs(0.3f, CannonScript.MUZZLE, CannonScript.DIR, 10, 11, 1f, 500f, 40f))

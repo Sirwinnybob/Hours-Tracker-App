@@ -97,7 +97,6 @@ object CannonScript {
     const val RUN_START = 2.10f
     const val RUN_END = 2.60f
     private const val DUCK_END = 2.75f
-    private const val EARS_START = 2.70f
     private const val EARS_END = 2.90f
     const val BOOM = 3.55f
     const val PEEK_START = 4.40f
@@ -208,6 +207,12 @@ object CannonScript {
         lerp(a.lh, b.lh, k), lerp(a.rh, b.rh, k), lerp(a.lf, b.lf, k), lerp(a.rf, b.rf, k)
     )
 
+    /** [a] as it looks to someone facing the other way, so a turn can start from the pose it had. */
+    private fun turned(a: Pose): Pose {
+        fun flip(v: V2) = V2(-v.x, v.y)
+        return Pose(flip(a.hip), flip(a.neck), flip(a.head), flip(a.lh), flip(a.rh), flip(a.lf), flip(a.rf))
+    }
+
     fun runPose(ph: Float): Pose {
         val s = sin(ph)
         val c = cos(ph)
@@ -279,7 +284,8 @@ object CannonScript {
         if (t >= WALK_START) x = lerp(X_START, X_LOAD, ease(seg(t, WALK_START, WALK_END)))
         if (t >= RUN_START) {
             val k = seg(t, RUN_START, RUN_END)
-            x = lerp(X_LOAD, X_HIDE, easeIn(k) * 0.85f + 0.15f * k)
+            // Off with a jolt, then a short skid in behind the present.
+            x = lerp(X_LOAD, X_HIDE, easeIn(k) * 0.35f + ease(k) * 0.5f + 0.15f * k)
         }
 
         var facing = -1
@@ -291,11 +297,14 @@ object CannonScript {
             t < WALK_START -> pose = HOLD
             t < WALK_END -> {
                 val ph = seg(t, WALK_START, WALK_END) * PI.toFloat() * 3f
-                pose = HOLD.copy(
+                val stride = HOLD.copy(
                     hip = V2(0f, -84f + 2f * abs(sin(ph))),
                     lf = V2(12f * sin(ph), -max(0f, cos(ph)) * 10f),
                     rf = V2(-12f * sin(ph), -max(0f, -cos(ph)) * 10f)
                 )
+                // Step off from standing, and step back into it.
+                val stepping = ease(seg(t, WALK_START, WALK_START + 0.1f)) * (1 - ease(seg(t, WALK_END - 0.1f, WALK_END)))
+                pose = mix(HOLD, stride, stepping)
                 wind = 0.45f
             }
             t < CROUCH_END -> pose = mix(HOLD, CROUCH, ease(seg(t, WALK_END, CROUCH_END)))
@@ -318,7 +327,10 @@ object CannonScript {
             }
             t < RUN_END -> {
                 facing = 1
-                pose = runPose(seg(t, RUN_START, RUN_END) * PI.toFloat() * 5f)
+                pose = mix(
+                    turned(SHOCK), runPose(seg(t, RUN_START, RUN_END) * PI.toFloat() * 5f),
+                    easeOut(seg(t, RUN_START, RUN_START + 0.12f))
+                )
                 eyes = Eyes.Wide
                 wind = 1f
             }
@@ -329,8 +341,8 @@ object CannonScript {
                 wind = 0.7f
             }
             t < PEEK_START -> {
-                val base = mix(DUCK, EARS, ease(seg(t, EARS_START, EARS_END)))
-                val tremble = 2.2f * seg(t, EARS_END, BOOM)
+                val base = mix(turned(DUCK), EARS, ease(seg(t, DUCK_END, EARS_END)))
+                val tremble = 2.2f * seg(t, EARS_END, BOOM) * (1 - seg(t, BOOM + 0.3f, PEEK_START))
                 var hipY = base.hip.y
                 if (t > BOOM) hipY += 8f * sin(PI.toFloat() * ((t - BOOM) / 0.18f).coerceIn(0f, 1f))
                 pose = base.copy(
@@ -346,7 +358,7 @@ object CannonScript {
                     eyes = if (k < 0.2f) Eyes.Squeeze else Eyes.Open
                 } else {
                     val kk = (k - 0.35f) / 0.65f
-                    pose = mix(REACH, LAND, ease(kk))
+                    pose = mix(mix(CROUCH, REACH, ease(kk / 0.5f)), LAND, ease(kk))
                     lift = PRESENT_TOP * easeOut(kk) + 46f * sin(PI.toFloat() * kk)
                     wind = 0.6f
                 }
