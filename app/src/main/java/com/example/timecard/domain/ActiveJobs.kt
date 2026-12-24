@@ -17,11 +17,11 @@ object ActiveJobs {
         return ActiveJob(number = match.groupValues[1], name = match.groupValues[2])
     }
 
-    /** Parses folder names, drops non-job folders and duplicate numbers, sorts by job number. */
+    /** Parses folder names, drops non-job folders and duplicate numbers, sorts oldest job first. */
     fun fromFolderNames(folderNames: List<String>): List<ActiveJob> =
         folderNames.mapNotNull(::parseFolderName)
             .distinctBy { it.number.uppercase() }
-            .sortedWith(compareBy<ActiveJob>({ leadingNumber(it.number) }, { it.number.uppercase() }))
+            .sortedWith(compareBy<ActiveJob>({ jobYear(it.number) }, { leadingNumber(it.number) }, { it.number.uppercase() }))
 
     /**
      * Jobs matching [query]: job numbers starting with it first (in number order), then jobs whose
@@ -55,6 +55,10 @@ object ActiveJobs {
         }
         return null
     }
+
+    /** `001a-27` → 27. Numbers without a year are from before 2027, so they sort first. */
+    private fun jobYear(number: String): Int =
+        number.substringAfter('-', "").toIntOrNull() ?: 0
 
     private fun leadingNumber(number: String): Int =
         number.takeWhile { it.isDigit() }.toIntOrNull() ?: Int.MAX_VALUE

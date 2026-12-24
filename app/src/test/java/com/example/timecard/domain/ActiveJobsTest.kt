@@ -32,6 +32,17 @@ class ActiveJobsTest {
     }
 
     @Test
+    fun `jobs sort by year, then number, then letter, with old numbers first`() {
+        val shuffled = listOf("002-27 - B", "001-28 - C", "725 - D", "001b-27 - E", "010-27 - F", "001-27 - G", "106b - H", "001a-27 - I", "1000 - J")
+        val sorted = ActiveJobs.fromFolderNames(shuffled)
+        assertEquals(
+            listOf("106b", "725", "1000", "001-27", "001a-27", "001b-27", "002-27", "010-27", "001-28"),
+            sorted.map { it.number }
+        )
+        assertEquals(listOf("001-27", "001a-27", "001b-27", "001-28"), ActiveJobs.search("001", sorted).map { it.number })
+    }
+
+    @Test
     fun `number prefix matches come first, then names`() {
         assertEquals(listOf("723", "725"), ActiveJobs.search("72", jobs).map { it.number })
         assertEquals(listOf("711", "723"), ActiveJobs.search("wymore", jobs).map { it.number })
