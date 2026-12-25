@@ -15,13 +15,13 @@ import java.net.URL
  * for a single, simple POST call.
  */
 object HoursTrackerApi {
-    /** Default backend host -- matches the host this project's backend
-     * (main_v2.py / config.py) is already reachable at elsewhere (see
-     * TIMECLOCK_HUB_URL default), on the port main_v2.py listens on
-     * (uvicorn.run(..., port=5002)). No in-app settings screen for this
+    /** The production Hours Tracker server as shop tablets reach it. The
+     * backend listens on 5002 inside its container; Docker publishes that as
+     * 47821 on the shop network (docker-compose.yml `47821:5002`), and 5002
+     * itself is not reachable. No in-app settings screen for this
      * yet -- hardcoded default only, consistent with this being a
      * best-effort, non-blocking push (see setEmployeeDisplayName's docs). */
-    const val DEFAULT_BASE_URL = "http://192.168.1.15:5002"
+    const val DEFAULT_BASE_URL = "http://192.168.1.15:47821"
 
     /**
      * POSTs the employee's chosen display name to the backend's shared
