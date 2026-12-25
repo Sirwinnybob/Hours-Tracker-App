@@ -14,10 +14,12 @@ import com.example.timecard.data.repository.FileRepository
 import com.example.timecard.domain.DateUtils
 import com.example.timecard.domain.JobSearchResult
 import com.example.timecard.domain.StatsCalculator
+import com.example.timecard.domain.StatsDateRange
 import com.example.timecard.domain.StatsResult
 import com.example.timecard.ui.timesheet.TimesheetViewModel
 
 import com.example.timecard.domain.StatsPeriod
+import java.time.LocalDate
 
 class StatsViewModel : ViewModel() {
 
@@ -30,6 +32,9 @@ class StatsViewModel : ViewModel() {
         private set
     var searchTotalHours by mutableStateOf(0.0)
         private set
+
+    /** The real date, not the week's Monday: on January 1 "This Month" is January. */
+    internal var today: () -> LocalDate = LocalDate::now
 
     private var employeeName = ""
     private var repository: FileRepository? = null
@@ -67,8 +72,9 @@ class StatsViewModel : ViewModel() {
     fun loadStats(period: StatsPeriod) {
         selectedPeriod = period
         viewModelScope.launch {
-            val weeks = withContext(Dispatchers.IO) { loadStatsData(period) }
-            stats = StatsCalculator.calculateStats(weeks)
+            val range = StatsDateRange.of(period, today())
+            val weeks = withContext(Dispatchers.IO) { loadStatsData(period, range) }
+            stats = StatsCalculator.calculateStats(weeks, range)
         }
     }
 
@@ -102,11 +108,9 @@ class StatsViewModel : ViewModel() {
         }
     }
 
-    private fun loadStatsData(period: StatsPeriod): List<TimecardData> {
+    private fun loadStatsData(period: StatsPeriod, range: StatsDateRange?): List<TimecardData> {
         val tsVm = timesheetViewModel ?: return emptyList()
         val weeks = mutableListOf<TimecardData>()
-
-        val activeDate = tsVm.uiState.value.currentWeekDate // To determine "This Month", we root on what the system thinks is today
 
         val validDates = mutableListOf<String>()
 
@@ -121,35 +125,15 @@ class StatsViewModel : ViewModel() {
                 validDates.add(tsVm.uiState.value.activeWeekDate)
                 validDates.add(DateUtils.getPreviousMonday(tsVm.uiState.value.activeWeekDate))
             }
-            is StatsPeriod.ThisMonth -> {
+            is StatsPeriod.ThisMonth, is StatsPeriod.LastMonth, is StatsPeriod.Custom -> {
                 val available = repository?.getAvailableDates(employeeName) ?: emptyList()
-                validDates.addAll(available.filter { DateUtils.isInSameMonth(it, activeDate, monthOffset = 0) })
-                val active = tsVm.uiState.value.activeWeekDate
-                if (!validDates.contains(active) && DateUtils.isInSameMonth(active, activeDate, 0)) {
-                    validDates.add(active)
-                }
-            }
-            is StatsPeriod.LastMonth -> {
-                val available = repository?.getAvailableDates(employeeName) ?: emptyList()
-                validDates.addAll(available.filter { DateUtils.isInSameMonth(it, activeDate, monthOffset = 1) })
-                val active = tsVm.uiState.value.activeWeekDate
-                if (!validDates.contains(active) && DateUtils.isInSameMonth(active, activeDate, 1)) {
-                    validDates.add(active)
-                }
+                validDates.addAll((available + tsVm.uiState.value.activeWeekDate).filter { range?.touches(it) == true })
             }
             is StatsPeriod.AllTime -> {
                 val available = repository?.getAvailableDates(employeeName) ?: emptyList()
                 validDates.addAll(available)
                 if (!validDates.contains(tsVm.uiState.value.activeWeekDate)) {
                     validDates.add(tsVm.uiState.value.activeWeekDate)
-                }
-            }
-            is StatsPeriod.Custom -> {
-                val available = repository?.getAvailableDates(employeeName) ?: emptyList()
-                validDates.addAll(available.filter { DateUtils.isDateInRange(it, period.startDate, period.endDate) })
-                val active = tsVm.uiState.value.activeWeekDate
-                if (!validDates.contains(active) && DateUtils.isDateInRange(active, period.startDate, period.endDate)) {
-                    validDates.add(active)
                 }
             }
         }
@@ -164,7 +148,8 @@ class StatsViewModel : ViewModel() {
             } else {
                 val json = repository?.loadFile(employeeName, date)
                 if (json != null) {
-                    try { decoder.decode(date, json)?.let(weeks::add) } catch (_: Exception) {}
+                    // The file's name says which week it is; the days are counted from it.
+                    try { decoder.decode(date, json)?.let { weeks.add(it.copy(weekStarting = date)) } } catch (_: Exception) {}
                 }
             }
         }

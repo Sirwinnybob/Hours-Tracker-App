@@ -85,12 +85,7 @@ class AuditFixesTest {
         assertFalse("nobody logged in", claimBelongsToCurrentUser(claim, "", null))
     }
 
-    @Test fun `a custom range always includes the week it starts and ends on`() {
-        repeat(20_000) {
-            assertTrue(DateUtils.isDateInRange("2026-12-28", "2026-12-28", "2026-12-28"))
-        }
-        assertFalse(DateUtils.isDateInRange("2026-12-21", "2026-12-28", "2027-01-04"))
-        assertTrue(DateUtils.isDateInRange("2027-01-04", "2026-12-28", "2027-01-04"))
+    @Test fun `weeks step back across a new year`() {
         assertEquals("2026-12-28", DateUtils.getPreviousMonday("2027-01-04"))
         assertEquals("2027-01-04", DateUtils.getMondayNWeeksAgo("2027-01-18", 2))
     }

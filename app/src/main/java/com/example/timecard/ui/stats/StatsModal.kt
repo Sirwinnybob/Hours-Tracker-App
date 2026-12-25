@@ -288,8 +288,7 @@ fun StatsModal(
                                 Modifier.weight(1f)
                             ) { "${it.toInt()}" }
                         
-                            val workDays = stats.weekCount * 6
-                            val avgDaily = if (workDays > 0) stats.totalHours / workDays else 0.0
+                            val avgDaily = stats.averagePerDay()
                             StatCard(
                                 "Avg/Day",
                                 avgDaily,
@@ -407,9 +406,7 @@ fun StatsModal(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             DAYS.forEach { day ->
-                                val avg = if (stats.weekCount > 0) {
-                                    (stats.dailyTotals[day] ?: 0.0) / stats.weekCount
-                                } else 0.0
+                                val avg = stats.averageOn(day)
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
                                         text = if (colors.isLcars) (DAY_LABELS[day] ?: day).uppercase() else (DAY_LABELS[day] ?: day),

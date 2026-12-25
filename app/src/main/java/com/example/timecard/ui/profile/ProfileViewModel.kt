@@ -18,6 +18,7 @@ import com.example.timecard.domain.applyGrantChanges
 import com.example.timecard.domain.GamificationEngine
 import com.google.gson.Gson
 import com.google.gson.JsonObject
+import com.example.timecard.domain.StatsDateRange
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
@@ -322,7 +323,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         val isBefore930 = hour < 9 || (hour == 9 && minute < 30)
 
         // Load month weeks for best-month record calculation
-        val currentMonth = weekData.weekStarting.substring(0, 7)
+        val months = StatsDateRange.monthsOf(weekData.weekStarting).map { StatsDateRange.of(it) }
         val repoForLoads = repository
         val loadName = employeeName
         val (monthWeeks, recentWeeks) = withContext(Dispatchers.IO) {
@@ -336,7 +337,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
                 return weeks[date]
             }
             val month = mutableListOf(weekData)
-            allAvailableDates.filter { it.startsWith(currentMonth) && it != weekData.weekStarting }.forEach { d -> load(d)?.let(month::add) }
+            allAvailableDates.filter { d -> d != weekData.weekStarting && months.any { it.touches(d) } }.forEach { d -> load(d)?.let { month.add(it.copy(weekStarting = d)) } }
             // Recent weeks for streak and badge calculation
             val recent = mutableListOf(weekData)
             allAvailableDates.filter { it != weekData.weekStarting }.take(7).forEach { d -> load(d)?.let(recent::add) }

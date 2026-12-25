@@ -57,37 +57,11 @@ object DateUtils {
         return "$month $day, $year"
     }
 
-    /**
-     * Checks if a targetDate falls within the requested month,
-     * offset from the current active date (e.g. 0 = this month, 1 = last month)
-     */
-    fun isInSameMonth(targetDate: String, activeDate: String, monthOffset: Int): Boolean {
-        val targetCal = parseDate(targetDate)
-        val activeCal = parseDate(activeDate)
-        
-        activeCal.add(Calendar.MONTH, -monthOffset)
-        
-        return targetCal.get(Calendar.YEAR) == activeCal.get(Calendar.YEAR) &&
-               targetCal.get(Calendar.MONTH) == activeCal.get(Calendar.MONTH)
-    }
-
-    /**
-     * Checks if a targetDate is >= startDate and <= endDate
-     */
-    fun isDateInRange(targetDate: String, startDate: String, endDate: String): Boolean {
-        val target = parseDate(targetDate).timeInMillis
-        val start = parseDate(startDate).timeInMillis
-        val end = parseDate(endDate).timeInMillis
-        
-        return target in start..end
-    }
-
     private fun parseDate(dateStr: String): Calendar {
         try {
             val parts = dateStr.split("-")
             if (parts.size != 3) throw Exception("Invalid format")
             val cal = Calendar.getInstance()
-            // Midnight, so the same date parsed twice compares equal (isDateInRange).
             cal.clear()
             cal.set(Calendar.YEAR, parts[0].toInt())
             cal.set(Calendar.MONTH, parts[1].toInt() - 1)

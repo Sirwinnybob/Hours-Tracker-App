@@ -215,9 +215,9 @@ object GamificationEngine {
         if (topJob.isNotBlank()) newRecords = newRecords.copy(favoriteJob = topJob)
 
         // --- 3b. Best Month record ---
-        val monthTotal = monthWeeks.sumOf { w ->
-            w.rows.sumOf { row -> DAYS.sumOf { day -> row.getHours(day).toDoubleOrNull() ?: 0.0 } }
-        }
+        // A week can end in the next month; the better of the two is the candidate.
+        val monthTotal = StatsDateRange.monthsOf(weekData.weekStarting)
+            .maxOfOrNull { StatsDateRange.hoursIn(it, monthWeeks) } ?: 0.0
         if (monthTotal > newRecords.bestMonthHours) {
             newRecords = newRecords.copy(bestMonthHours = monthTotal)
             if (recordMsg == null) recordMsg = "New best month: ${String.format(java.util.Locale.US, "%.2f", monthTotal)} hrs! \uD83D\uDDD3\uFE0F"

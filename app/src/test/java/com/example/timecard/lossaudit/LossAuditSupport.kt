@@ -18,6 +18,8 @@ import kotlinx.coroutines.withTimeout
 class FakeShare {
     val files = ConcurrentHashMap<String, String>()
     val saves: MutableList<String> = Collections.synchronizedList(mutableListOf())
+    /** What getAvailableDates lists for every employee. */
+    @Volatile var dates: List<String> = emptyList()
     @Volatile var beforeSave: (callIndex: Int) -> Unit = {}
 
     val repository: FileRepository = Proxy.newProxyInstance(
@@ -35,7 +37,7 @@ class FakeShare {
             }
             "saveInDir" -> "SUCCESS"
             "acquireLock" -> true
-            "getAvailableDates" -> emptyList<String>()
+            "getAvailableDates" -> dates
             "listFilesInDir", "listEmployeeFolders", "listGlobalDir" -> emptyList<String>()
             else -> null
         }

@@ -93,7 +93,7 @@ internal fun TerminalStats(
             Spacer(Modifier.height(12.dp))
             TermText(if (stats == null) "loading ..." else "No data available for this period.", color = pal.dim)
         } else {
-            val sum = termStatsSummary(stats.totalHours, stats.shopHours, stats.jobMap.count { it.value > 0 }, stats.weekCount)
+            val sum = termStatsSummary(stats.totalHours, stats.shopHours, stats.jobMap.count { it.value > 0 }, stats.workDays)
             TermText("${stats.weekCount} ${if (stats.weekCount == 1) "week" else "weeks"} of timecards", color = pal.dim)
             // Four figures, like `df` columns.
             TermRule(Modifier.fillMaxWidth().height(10.dp), color = pal.dim)
@@ -127,7 +127,7 @@ internal fun TerminalStats(
             }
 
             TermSection(if (stats.weekCount > 1) "hours by day (average)" else "hours by day")
-            termDayLines(stats.dailyTotals, stats.weekCount).forEach { d ->
+            termDayLines(stats::averageOn).forEach { d ->
                 Row(Modifier.fillMaxWidth().height(TERM_LINE + 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     TermText(d.label, color = pal.fg, modifier = Modifier.width(48.dp))
                     TermText("[", color = pal.dim)

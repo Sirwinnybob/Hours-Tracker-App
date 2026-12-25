@@ -37,12 +37,12 @@ fun termPeriodLabel(period: StatsPeriod): String = when (period) {
 /** The four figures across the top of the stats window. Same sums as StatsModal. */
 data class TermStatsSummary(val total: Double, val shop: Double, val shopPercent: Int, val jobs: Int, val avgPerDay: Double)
 
-fun termStatsSummary(totalHours: Double, shopHours: Double, jobCount: Int, weekCount: Int): TermStatsSummary = TermStatsSummary(
+fun termStatsSummary(totalHours: Double, shopHours: Double, jobCount: Int, workDays: Int): TermStatsSummary = TermStatsSummary(
     total = totalHours,
     shop = shopHours,
     shopPercent = if (totalHours > 0) (shopHours / totalHours * 100).roundToInt() else 0,
     jobs = jobCount,
-    avgPerDay = if (weekCount > 0) totalHours / (weekCount * 6) else 0.0
+    avgPerDay = if (workDays > 0) totalHours / workDays else 0.0
 )
 
 /** One job line: job, hours and its share of the total in whole percent. Largest first. */
@@ -59,8 +59,8 @@ data class TermDayLine(val day: String, val label: String, val hours: Double, va
 private val TERM_DAY_KEYS = listOf("mon", "tue", "wed", "thu", "fri", "sat")
 private val TERM_DAY_NAMES = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 
-fun termDayLines(dailyTotals: Map<String, Double>, weekCount: Int): List<TermDayLine> = TERM_DAY_KEYS.mapIndexed { i, key ->
-    val avg = if (weekCount > 0) (dailyTotals[key] ?: 0.0) / weekCount else 0.0
+fun termDayLines(averageOn: (String) -> Double): List<TermDayLine> = TERM_DAY_KEYS.mapIndexed { i, key ->
+    val avg = averageOn(key)
     val target = DayTargets.target(i)
     TermDayLine(key, TERM_DAY_NAMES[i], avg, target, target > 0 && avg >= target)
 }

@@ -70,8 +70,7 @@ import java.util.Locale
 /** Average hours per weekday (Mon..Sat) over the period's weeks. */
 internal fun monitorDayAverages(stats: StatsResult?): List<Double> {
     if (stats == null) return List(6) { 0.0 }
-    val weeks = stats.weekCount.coerceAtLeast(1)
-    return DAYS.map { (stats.dailyTotals[it] ?: 0.0) / weeks }
+    return DAYS.map(stats::averageOn)
 }
 
 /** Top jobs by hours (largest first), at most [limit]. */
@@ -114,12 +113,11 @@ internal fun RetroHoursMonitor(viewModel: StatsViewModel, onDismiss: () -> Unit)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val total = stats?.totalHours ?: 0.0
-                    val weeks = (stats?.weekCount ?: 0).coerceAtLeast(1)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Led("TOTAL HRS", h1(total), Modifier.weight(1f))
                         Led("SHOP HRS", h1(stats?.shopHours ?: 0.0), Modifier.weight(1f))
                         Led("JOBS", "${stats?.jobMap?.count { it.value > 0 } ?: 0}", Modifier.weight(1f))
-                        Led("AVG / WEEK", h1(total / weeks), Modifier.weight(1f))
+                        Led("AVG / WEEK", h1(stats?.averagePerWeek() ?: 0.0), Modifier.weight(1f))
                     }
                     Text("Average hours per day — $periodLabel", style = w95Text(14.sp, weight = FontWeight.Bold))
                     Scope(monitorDayAverages(stats), key = periodLabel, animate = motion, modifier = Modifier.fillMaxWidth().height(300.dp))

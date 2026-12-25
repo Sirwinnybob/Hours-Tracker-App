@@ -8,8 +8,23 @@ data class StatsResult(
     val shopHours: Double,
     val jobMap: Map<String, Double>,
     val dailyTotals: Map<String, Double>,
-    val weekCount: Int
-)
+    val weekCount: Int,
+    /** How many of each weekday the period has. A month's first and last weeks are usually partial. */
+    val dayCounts: Map<String, Int> = DAYS.associateWith { weekCount },
+    /** Weeks for a weekly average, a partial week counting as the part of its Mon-Fri inside. */
+    val weeksCovered: Double = weekCount.toDouble()
+) {
+    val workDays: Int get() = dayCounts.values.sum()
+
+    fun averagePerDay(): Double = if (workDays > 0) totalHours / workDays else 0.0
+
+    fun averageOn(day: String): Double {
+        val count = dayCounts[day] ?: 0
+        return if (count > 0) (dailyTotals[day] ?: 0.0) / count else 0.0
+    }
+
+    fun averagePerWeek(): Double = if (weeksCovered > 0) totalHours / weeksCovered else 0.0
+}
 
 data class JobSearchResult(
     val date: String,
@@ -19,19 +34,30 @@ data class JobSearchResult(
 
 object StatsCalculator {
 
-    fun calculateStats(weeks: List<TimecardData>): StatsResult {
+    /** Totals for these cards, or only for the days inside [range] when there is one. */
+    fun calculateStats(weeks: List<TimecardData>, range: StatsDateRange? = null): StatsResult {
         var totalHours = 0.0
         var shopHours = 0.0
         val jobMap = mutableMapOf<String, Double>()
         val dailyTotals = DAYS.associateWith { 0.0 }.toMutableMap()
+        val dayCounts = DAYS.associateWith { 0 }.toMutableMap()
         var weekCount = 0
+        var weekdays = 0
 
         for (data in weeks) {
+            val days = if (range == null) DAYS else StatsDateRange.parse(data.weekStarting)?.let(range::daysOf).orEmpty()
+            val partial = days.size < DAYS.size
+            val rows = if (!partial) data.rows else data.rows.filter { row ->
+                days.any { (row.getHours(it).toDoubleOrNull() ?: 0.0) != 0.0 }
+            }
+            if (partial && rows.none { it.job.isNotBlank() }) continue // nothing worked on the days inside
             weekCount++
-            for (row in data.rows) {
+            days.forEach { dayCounts[it] = (dayCounts[it] ?: 0) + 1 }
+            weekdays += days.count { it != "sat" }
+            for (row in rows) {
                 val job = row.job.trim()
                 if (job.isEmpty()) continue
-                val rowTotal = DAYS.sumOf { day ->
+                val rowTotal = days.sumOf { day ->
                     try {
                         row.getHours(day).toDouble()
                     } catch (e: Exception) {
@@ -41,7 +67,7 @@ object StatsCalculator {
                 totalHours += rowTotal
                 if (job.uppercase() == "SHOP") shopHours += rowTotal
                 jobMap[job] = (jobMap[job] ?: 0.0) + rowTotal
-                DAYS.forEach { day ->
+                days.forEach { day ->
                     val v = try {
                         row.getHours(day).toDouble()
                     } catch (e: Exception) {
@@ -52,7 +78,8 @@ object StatsCalculator {
             }
         }
 
-        return StatsResult(totalHours, shopHours, jobMap, dailyTotals, weekCount)
+        val weeksCovered = if (weekdays > 0) weekdays / 5.0 else weekCount.toDouble()
+        return StatsResult(totalHours, shopHours, jobMap, dailyTotals, weekCount, dayCounts, weeksCovered)
     }
 
     fun searchJob(

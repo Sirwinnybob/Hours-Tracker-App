@@ -1,6 +1,7 @@
 package com.example.timecard.ui.timesheet.terminal
 
 import com.example.timecard.domain.StatsPeriod
+import com.example.timecard.domain.StatsResult
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -34,7 +35,7 @@ class TerminalScreensModelTest {
 
     @Test
     fun `summary figures match the stats screen sums`() {
-        val s = termStatsSummary(totalHours = 40.0, shopHours = 10.0, jobCount = 3, weekCount = 1)
+        val s = termStatsSummary(totalHours = 40.0, shopHours = 10.0, jobCount = 3, workDays = 6)
         assertEquals(25, s.shopPercent)
         assertEquals(40.0 / 6, s.avgPerDay, 1e-9)
         val empty = termStatsSummary(0.0, 0.0, 0, 0)
@@ -51,7 +52,7 @@ class TerminalScreensModelTest {
 
     @Test
     fun `day lines average over weeks and check the target`() {
-        val lines = termDayLines(mapOf("mon" to 18.0, "fri" to 6.0, "sat" to 2.0), weekCount = 2)
+        val lines = termDayLines(StatsResult(26.0, 0.0, emptyMap(), mapOf("mon" to 18.0, "fri" to 6.0, "sat" to 2.0), 2)::averageOn)
         assertEquals(9.0, lines[0].hours, 0.0)
         assertTrue(lines[0].met)
         assertFalse(lines[1].met)

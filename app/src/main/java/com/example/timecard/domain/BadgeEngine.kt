@@ -137,10 +137,9 @@ object BadgeEngine {
             "clock_puncher", "speed_logger", "job_hopper", "consistent", "perfect_week",
             "shop_king", "overtime_warrior", "saturday_warrior", "delivery_king", "alert_responder"
         )
-        val thisMonth = weekData.weekStarting.substring(0, 7)
-        val monthTotal = allWeekData
-            .filter { it.weekStarting.substring(0, 7) == thisMonth }
-            .sumOf { w -> w.rows.sumOf { row -> DAYS.sumOf { day -> row.getHours(day).toDoubleOrNull() ?: 0.0 } } }
+        // A week can end in the next month; the better of the two counts.
+        val monthTotal = StatsDateRange.monthsOf(weekData.weekStarting)
+            .maxOfOrNull { StatsDateRange.hoursIn(it, allWeekData) } ?: 0.0
 
         ALL_BADGES.filter { it.trigger.isNotEmpty() && it.id !in builtInIds }.forEach { def ->
             val count = checkCustomTrigger(

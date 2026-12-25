@@ -14,6 +14,9 @@ import com.example.timecard.data.model.PurchaseRecord
 import com.example.timecard.data.model.TimecardData
 import com.example.timecard.data.repository.FileRepository
 import com.google.gson.Gson
+import com.example.timecard.domain.StatsDateRange
+import java.time.LocalDate
+import java.time.YearMonth
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -75,6 +78,9 @@ class LeaderboardViewModel : ViewModel() {
 
     private val gson = Gson()
 
+    /** The real date, not the week's Monday: on January 1 "this month" is January. */
+    internal var today: () -> LocalDate = LocalDate::now
+
     fun load(
         employees: List<Employee>,
         currentWeekDate: String,
@@ -86,7 +92,8 @@ class LeaderboardViewModel : ViewModel() {
             try {
                 val result = withContext(Dispatchers.IO) {
                     val list = mutableListOf<LeaderboardEntry>()
-                    val currentMonth = currentWeekDate.substring(0, 7)
+                    val currentMonth = YearMonth.from(today())
+                    val monthDates = StatsDateRange.of(currentMonth)
 
                     for (emp in employees) {
                         try {
@@ -111,18 +118,14 @@ class LeaderboardViewModel : ViewModel() {
                                 DAYS.sumOf { day -> row.getHours(day).toDoubleOrNull() ?: 0.0 }
                             } ?: 0.0
 
-                            // Month hours across all weeks that fall in the current month
-                            val dates = repository.getAvailableDates(emp.id)
-                            var monthHours = weekHours
-                            for (date in dates) {
-                                if (date == currentWeekDate) continue
-                                if (!date.startsWith(currentMonth)) continue
-                                val json = repository.loadFile(emp.id, date) ?: continue
+                            // Hours worked on this month's days, from every card with a day in it
+                            var monthHours = 0.0
+                            for (date in (repository.getAvailableDates(emp.id) + currentWeekDate).distinct()) {
+                                if (!monthDates.touches(date)) continue
                                 try {
-                                    val data = gson.fromJson(json, TimecardData::class.java)
-                                    monthHours += data.rows.sumOf { row ->
-                                        DAYS.sumOf { day -> row.getHours(day).toDoubleOrNull() ?: 0.0 }
-                                    }
+                                    val data = if (date == currentWeekDate) weekData
+                                        else repository.loadFile(emp.id, date)?.let { gson.fromJson(it, TimecardData::class.java) }
+                                    if (data != null) monthHours += StatsDateRange.hoursIn(currentMonth, listOf(data.copy(weekStarting = date)))
                                 } catch (_: Exception) {}
                             }
 
