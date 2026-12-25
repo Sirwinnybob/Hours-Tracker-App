@@ -30,6 +30,10 @@ import java.util.Calendar
 class ProfileViewModel(application: Application) : AndroidViewModel(application) {
 
     private val activityEventsMutex = Mutex()
+    private val profileSaveMutex = Mutex()
+    private var profileSaveSeq = 0L
+    /** Newest profile save on disk per employee; only touched while holding [profileSaveMutex]. */
+    private val writtenProfileSeq = HashMap<String, Long>()
 
     var profile by mutableStateOf(PlayerProfile())
         private set
@@ -311,7 +315,6 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
         weekData: TimecardData,
         allAvailableDates: List<String>
     ) {
-        val current = profile
         val cal = Calendar.getInstance()
         val isMonday = cal.get(Calendar.DAY_OF_WEEK) == Calendar.MONDAY
         val hour = cal.get(Calendar.HOUR_OF_DAY)
@@ -339,6 +342,10 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
             allAvailableDates.filter { it != weekData.weekStarting }.take(7).forEach { d -> load(d)?.let(recent::add) }
             month to recent
         }
+
+        // Read only now: a purchase or alert reward made while the weeks were loading must not be undone.
+        if (employeeName != loadName) return
+        val current = profile
 
         // Delegate all gamification logic to the engine
         val result = GamificationEngine.processTimecardSave(
@@ -858,16 +865,22 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
             Log.w("ProfileVM", "Skipped profile save: profile not loaded for '$employeeName'")
             return
         }
-        val repo = repository
+        val repo = repository ?: return
         val name = employeeName
-        viewModelScope.launch {
-            try {
-                val json = gson.toJson(profile)
-                withContext(Dispatchers.IO) {
-                    repo?.saveGenericJSON(name, "profile.json", json)
+        val snapshot = profile
+        val seq = ++profileSaveSeq
+        // One write at a time, skipping a write that a newer one overtook, so an older profile can't
+        // land last. On exitScope, so closing the app right after a purchase still saves it.
+        exitScope.launch {
+            profileSaveMutex.withLock {
+                if (seq < (writtenProfileSeq[name] ?: 0L)) return@withLock
+                try {
+                    val result = repo.saveGenericJSON(name, "profile.json", gson.toJson(snapshot))
+                    if (result == "SUCCESS") writtenProfileSeq[name] = seq
+                    else Log.e("ProfileVM", "Profile save failed: $result")
+                } catch (e: Exception) {
+                    Log.e("ProfileVM", "Save failed", e)
                 }
-            } catch (e: Exception) {
-                Log.e("ProfileVM", "Save failed", e)
             }
         }
     }

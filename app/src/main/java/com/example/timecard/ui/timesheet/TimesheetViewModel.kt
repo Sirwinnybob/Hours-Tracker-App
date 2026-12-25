@@ -20,8 +20,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.time.Instant
+import java.util.concurrent.atomic.AtomicLong
 
 enum class SaveStatus { SAVED, SYNCING, ERROR }
 
@@ -78,6 +81,10 @@ class TimesheetViewModel(application: Application) : AndroidViewModel(applicatio
     @Volatile private var autosavePending = false
     /** Outlives the ViewModel: pending edits flushed on logout / close still reach the disk. */
     private val flushScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO)
+    private val saveMutex = Mutex()
+    private val latestSaveSeq = AtomicLong(0)
+    /** Newest save on disk per "employee/week"; only touched while holding [saveMutex]. */
+    private val writtenSeq = HashMap<String, Long>()
     private val gson = Gson()
     private var isLunchOnlySave = false
 
@@ -421,11 +428,8 @@ class TimesheetViewModel(application: Application) : AndroidViewModel(applicatio
         val state = _uiState.value
         if (!pending || state.employeeName.isEmpty() || !state.isDataLoaded || state.loadFailed || state.isLockedByAnotherUser) return
         val data = collectTimecardData()
-        val json = gson.toJson(data)
-        val repo = repository ?: return
-        flushScope.launch {
-            try { repo.saveJSON(json, data.employeeName, data.weekStarting) } catch (e: Exception) { Log.e("TimesheetVM", "Flush save failed", e) }
-        }
+        val seq = nextSaveSeq()
+        flushScope.launch { writeCard(data, seq, withBackup = false) }
     }
 
     override fun onCleared() {
@@ -633,45 +637,56 @@ class TimesheetViewModel(application: Application) : AndroidViewModel(applicatio
         _uiState.update { it.copy(saveStatus = SaveStatus.SYNCING) }
         val lunchOnly = isLunchOnlySave
         isLunchOnlySave = false
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val data = collectTimecardData()
-                val json = gson.toJson(data)
-                val result = repository?.saveJSON(json, data.employeeName, data.weekStarting)
-                if (result == "SUCCESS") {
-                    // Auto-backup to backups subdirectory
-                    try {
-                        val timestamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
-                        // We will keep a backup for the week by just overwriting the same week file, matching user expectations to store the last two weeks of data
-                        // User mentioned "Yes. this can be in the same location as the time cards." and "store the last two weeks worth of data"
-                        // By writing to `{date}_backup.json`, it acts as an auto-backup file alongside the main one.
-                        // Or we can save to `backups` directory. I'll save it as `{date}_backup.json` directly using saveJSON if possible, or saveInDir("backups").
-                        repository?.saveInDir(data.employeeName, "backups", "${data.weekStarting}.json", json)
-
-                        // We also need to preserve the previous week's backup
-                        val prevWeekDate = DateUtils.getPreviousMonday(data.weekStarting)
-
-                        // Clean up old backups (older than 2 weeks)
-                        val olderWeekDate = DateUtils.getMondayNWeeksAgo(data.weekStarting, 2)
-                        val oldestWeekDate = DateUtils.getMondayNWeeksAgo(data.weekStarting, 3)
-
-                        // We don't have delete file API in repository, but by overwriting just the current week's backup file, we keep a rolling backup of weeks that are edited.
-                        // The user said "In device storage. store the last two weeks worth of data."
-                    } catch (e: Exception) {
-                        Log.e("TimesheetVM", "Backup failed", e)
+        // The grid is captured here, not when the write starts: by then a logout may have cleared it.
+        val data = collectTimecardData()
+        val seq = nextSaveSeq()
+        flushScope.launch {
+            val saved = writeCard(data, seq, withBackup = true)
+            _uiState.update {
+                when {
+                    // Logged out, or another employee logged in, while this was being written.
+                    it.employeeName != data.employeeName -> it
+                    !saved -> {
+                        // Not on disk yet: logging out or closing the app tries once more.
+                        if (seq == latestSaveSeq.get()) autosavePending = true
+                        it.copy(saveStatus = SaveStatus.ERROR)
                     }
-
-                    _uiState.update { it.copy(
-                        saveStatus = SaveStatus.SAVED,
+                    else -> it.copy(
+                        // A newer edit is still waiting to be saved, so the card isn't "saved" yet.
+                        saveStatus = if (seq == latestSaveSeq.get() && !autosavePending) SaveStatus.SAVED else it.saveStatus,
                         lastSavedData = if (lunchOnly) null else data
-                    ) }
-                } else {
-                    _uiState.update { it.copy(saveStatus = SaveStatus.ERROR) }
+                    )
                 }
-            } catch (e: Exception) {
-                Log.e("TimesheetVM", "Save failed", e)
-                _uiState.update { it.copy(saveStatus = SaveStatus.ERROR) }
             }
+        }
+    }
+
+    private fun nextSaveSeq(): Long = latestSaveSeq.incrementAndGet()
+
+    /**
+     * Writes one captured card. One write at a time, and a write that was overtaken by a newer one
+     * for the same card is skipped, so a slow older save can't put old hours back.
+     */
+    private suspend fun writeCard(data: TimecardData, seq: Long, withBackup: Boolean): Boolean = saveMutex.withLock {
+        val repo = repository ?: return@withLock false
+        val card = "${data.employeeName}/${data.weekStarting}"
+        if (seq < (writtenSeq[card] ?: 0L)) return@withLock true
+        try {
+            val json = gson.toJson(data)
+            if (repo.saveJSON(json, data.employeeName, data.weekStarting) != "SUCCESS") return@withLock false
+            writtenSeq[card] = seq
+            if (withBackup) {
+                // Rolling copy of each edited week, next to the cards.
+                try {
+                    repo.saveInDir(data.employeeName, "backups", "${data.weekStarting}.json", json)
+                } catch (e: Exception) {
+                    Log.e("TimesheetVM", "Backup failed", e)
+                }
+            }
+            true
+        } catch (e: Exception) {
+            Log.e("TimesheetVM", "Save failed", e)
+            false
         }
     }
 

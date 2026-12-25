@@ -235,8 +235,9 @@ class TimesheetLossAuditTest {
         }
     }
 
-    // ── 9. Saves are not serialized: a slow older save can land last ─────────────────────────
-    @Test fun `a slow earlier autosave finishing after a later one leaves the older snapshot on disk`() {
+    // ── 9. A slow older save can't land after a newer one ────────────────────────────────────
+    // Fixed 2026-12-24: writes run one at a time and an overtaken write is skipped.
+    @Test fun `a slow earlier autosave never puts the older snapshot back on disk`() {
         val share = FakeShare()
         val firstEntered = CountDownLatch(1)
         val releaseFirst = CountDownLatch(1)
@@ -246,13 +247,43 @@ class TimesheetLossAuditTest {
         model.setJob(1, "111"); model.setHours(1, 0, "1")
         assertTrue(firstEntered.await(5, TimeUnit.SECONDS)) // autosave #1 snapshot taken, write stalled
         model.setJob(2, "222"); model.setHours(2, 0, "2")
-        waitUntil(5000, "autosave #2") { share.saves.size >= 2 && share.files[key]?.contains("222") == true }
+        Thread.sleep(2500) // autosave #2 is due, and waits for #1
+        assertEquals("newer edit not on disk yet", SaveStatus.SYNCING, model.uiState.value.saveStatus)
         releaseFirst.countDown()
-        waitUntil(what = "save #1 landing") { share.files[key]?.contains("222") == false }
+        waitUntil(5000, "autosave #2") { model.uiState.value.saveStatus == SaveStatus.SAVED }
+        assertTrue(share.files.getValue(key).contains("222"))
+        assertEquals(2, share.saves.size)
+    }
+
+    // ── 9b. A failed save is tried again on the way out ─────────────────────────────────────
+    @Test fun `an edit whose save failed is saved on logout`() {
+        val share = FakeShare()
+        share.beforeSave = { idx -> if (idx == 0) throw java.io.IOException("storage busy") }
+        val model = newModel(share)
+        model.setJob(1, "111"); model.setHours(1, 0, "1")
+        model.saveData()
+        waitUntil(what = "failed save") { model.uiState.value.saveStatus == SaveStatus.ERROR }
+        assertEquals(null, share.files[key])
+        model.logout()
+        waitUntil(what = "retry on logout") { share.files[key]?.contains("111") == true }
+    }
+
+    // ── 9c. Logging out while a save is being written ───────────────────────────────────────
+    @Test fun `a save still running at logout keeps the card and does not touch the next login`() {
+        val share = FakeShare()
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        share.beforeSave = { idx -> if (idx == 0) { entered.countDown(); release.await(15, TimeUnit.SECONDS) } }
+        val model = newModel(share)
+        model.setJob(1, "111"); model.setHours(1, 0, "1")
+        model.saveData()
+        assertTrue(entered.await(5, TimeUnit.SECONDS))
+        model.logout()
+        release.countDown()
+        waitUntil(what = "save landing") { share.files[key]?.contains("111") == true }
         Thread.sleep(100)
-        assertEquals(SaveStatus.SAVED, model.uiState.value.saveStatus)
-        assertEquals("222", model.uiState.value.jobs[2]) // employee still sees 222 and "SAVED"
-        assertFalse(share.files.getValue(key).contains("222"))
+        assertEquals("the next person must not be paid for this card", null, model.uiState.value.lastSavedData)
+        assertEquals(setOf(key), share.files.keys.toSet())
     }
 
     // ── 10. Syncthing conflict copies are invisible to the app ───────────────────────────────
