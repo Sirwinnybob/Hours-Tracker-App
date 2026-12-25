@@ -85,6 +85,20 @@ class AuditFixesTest {
         assertFalse("nobody logged in", claimBelongsToCurrentUser(claim, "", null))
     }
 
+    @Test fun `a custom range always includes the week it starts and ends on`() {
+        repeat(20_000) {
+            assertTrue(DateUtils.isDateInRange("2026-12-28", "2026-12-28", "2026-12-28"))
+        }
+        assertFalse(DateUtils.isDateInRange("2026-12-21", "2026-12-28", "2027-01-04"))
+        assertTrue(DateUtils.isDateInRange("2027-01-04", "2026-12-28", "2027-01-04"))
+        assertEquals("2026-12-28", DateUtils.getPreviousMonday("2027-01-04"))
+        assertEquals("2027-01-04", DateUtils.getMondayNWeeksAgo("2027-01-18", 2))
+    }
+
+    @Test fun `display names go to the port the server publishes on the shop network`() {
+        assertEquals(47821, java.net.URI(com.example.timecard.data.network.HoursTrackerApi.DEFAULT_BASE_URL).port)
+    }
+
     @Test fun `profile and alert guards are in place`() {
         val profile = SourceFiles.mainSource("com/example/timecard/ui/profile/ProfileViewModel.kt").readText()
         assertTrue(profile.contains("if (employeeName.isEmpty() || loadedProfileFor != employeeName || profileLoadFailed)"))

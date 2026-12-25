@@ -87,6 +87,8 @@ object DateUtils {
             val parts = dateStr.split("-")
             if (parts.size != 3) throw Exception("Invalid format")
             val cal = Calendar.getInstance()
+            // Midnight, so the same date parsed twice compares equal (isDateInRange).
+            cal.clear()
             cal.set(Calendar.YEAR, parts[0].toInt())
             cal.set(Calendar.MONTH, parts[1].toInt() - 1)
             cal.set(Calendar.DAY_OF_MONTH, parts[2].toInt())
